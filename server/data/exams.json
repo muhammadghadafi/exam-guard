@@ -1,0 +1,24 @@
+[
+    {
+        "id": 1,
+        "title": "Penilaian Akhir Semester Ganjil Matematika",
+        "subjectId": 1,
+        "teacherId": 2,
+        "duration": 90,
+        "startTime": "2026-12-01T07:00:00+07:00",
+        "endTime": "2027-12-31T15:00:00+07:00",
+        "maxViolation": 3,
+        "isShuffle": true
+    },
+    {
+        "id": 2,
+        "title": "Penilaian Akhir Semester Ganjil Bahasa Indonesia",
+        "subjectId": 2,
+        "teacherId": 3,
+        "duration": 60,
+        "startTime": "2026-12-01T07:00:00+07:00",
+        "endTime": "2027-12-31T15:00:00+07:00",
+        "maxViolation": 3,
+        "isShuffle": true
+    }
+]
