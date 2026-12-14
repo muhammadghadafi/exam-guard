@@ -1,0 +1,14 @@
+[
+    { "id": 1, "name": "Budi Santoso", "username": "admin", "password": "admin123", "role": "Admin", "classId": null },
+    { "id": 2, "name": "Siti Rahmawati", "username": "siti.rahmawati", "password": "guru123", "role": "Guru", "classId": null },
+    { "id": 3, "name": "Andi Pratama", "username": "andi.pratama", "password": "guru123", "role": "Guru", "classId": null },
+    { "id": 4, "name": "Aisyah Putri", "username": "2024001", "password": "siswa123", "role": "Siswa", "classId": 1 },
+    { "id": 5, "name": "Bagas Saputra", "username": "2024002", "password": "siswa123", "role": "Siswa", "classId": 1 },
+    { "id": 6, "name": "Citra Lestari", "username": "2024003", "password": "siswa123", "role": "Siswa", "classId": 1 },
+    { "id": 7, "name": "Dimas Ardiansyah", "username": "2023001", "password": "siswa123", "role": "Siswa", "classId": 2 },
+    { "id": 8, "name": "Eka Wulandari", "username": "2023002", "password": "siswa123", "role": "Siswa", "classId": 2 },
+    { "id": 9, "name": "Fajar Nugroho", "username": "2023003", "password": "siswa123", "role": "Siswa", "classId": 2 },
+    { "id": 10, "name": "Gita Permatasari", "username": "2022001", "password": "siswa123", "role": "Siswa", "classId": 3 },
+    { "id": 11, "name": "Hendra Wijaya", "username": "2022002", "password": "siswa123", "role": "Siswa", "classId": 3 },
+    { "id": 12, "name": "Indah Kurniasari", "username": "2022003", "password": "siswa123", "role": "Siswa", "classId": 3 }
+]

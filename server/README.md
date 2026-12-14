@@ -1,0 +1,574 @@
+# Ujian Online SMA Keluarga Universal (Server)
+
+REST API untuk aplikasi ujian online (CBT) SMA Keluarga Universal yang dikerjakan siswa lewat HP, dengan fokus **anti-curang**.
+
+- Siswa yang keluar dari halaman ujian (pindah tab atau aplikasi, keluar fullscreen) tercatat sebagai pelanggaran. Setelah batas tertentu, ujiannya **terkunci otomatis**.
+- Ujian hanya bisa dimulai dengan **token 6 huruf yang berganti tiap 15 menit**, yang ditulis pengawas di papan.
+- Endpoint siswa hanya menerima request dari **jaringan WiFi sekolah**, jadi siswa yang memakai data seluler ditolak.
+- Urutan soal dan opsi jawaban **diacak per siswa**.
+- Guru bisa memantau siswa **secara realtime** (socket.io), membuka kunci, menilai essay, dan mengunduh nilai ke Excel.
+- Admin bisa **import akun siswa dari Excel** dan langsung mendapat kartu login berisi password yang siap dicetak.
+
+## Tech stack
+
+Node.js, Express 5, Sequelize, PostgreSQL, JWT, bcryptjs, socket.io, multer, exceljs, helmet, express-rate-limit, Jest + Supertest
+
+## Role
+
+| Fitur | Admin | Guru | Siswa |
+|---|---|---|---|
+| Kelola kelas, mapel, akun, import siswa Excel | ✅ | ❌ | ❌ |
+| CRUD ujian & soal | ✅ semua | ✅ miliknya | ❌ |
+| Token, monitor, buka kunci, nilai, nilai essay, export Excel | ✅ semua | ✅ miliknya | ❌ |
+| Lihat ujian kelasnya, mengerjakan ujian | ❌ | ❌ | ✅ |
+
+## ERD
+
+```mermaid
+erDiagram
+    Classes ||--o{ Users : "punya siswa"
+    Classes ||--o{ ExamClasses : ""
+    Exams ||--o{ ExamClasses : "untuk kelas"
+    Subjects ||--o{ Exams : ""
+    Users ||--o{ Exams : "guru (teacherId)"
+    Exams ||--o{ Questions : ""
+    Exams ||--o{ Attempts : ""
+    Users ||--o{ Attempts : "siswa (studentId)"
+    Attempts ||--o{ Answers : ""
+    Questions ||--o{ Answers : ""
+    Attempts ||--o{ Violations : ""
+
+    Classes {
+        int id PK
+        string name UK
+    }
+    Users {
+        int id PK
+        string name
+        string username UK
+        string password
+        string role
+        int classId FK
+    }
+    Subjects {
+        int id PK
+        string name UK
+    }
+    Exams {
+        int id PK
+        string title
+        int subjectId FK
+        int teacherId FK
+        int duration
+        date startTime
+        date endTime
+        string token
+        date tokenUpdatedAt
+        int maxViolation
+        boolean isShuffle
+    }
+    ExamClasses {
+        int id PK
+        int examId FK
+        int classId FK
+    }
+    Questions {
+        int id PK
+        int examId FK
+        string type
+        text text
+        string imgUrl
+        text optionA_E
+        string correctAnswer
+        int point
+    }
+    Attempts {
+        int id PK
+        int examId FK
+        int studentId FK
+        date startedAt
+        date finishedAt
+        float score
+        string status
+        int violationCount
+        json questionOrder
+    }
+    Answers {
+        int id PK
+        int attemptId FK
+        int questionId FK
+        text answer
+        float score
+    }
+    Violations {
+        int id PK
+        int attemptId FK
+        string type
+    }
+```
+
+## Menjalankan di lokal
+
+Prasyarat: Node.js 20+ dan PostgreSQL.
+
+```bash
+cd server
+npm install
+```
+
+1. Salin `env-template.txt` menjadi `.env`, lalu isi nilainya (lihat tabel di bawah).
+2. Sesuaikan `username` dan `password` PostgreSQL di `config/config.json`.
+3. Siapkan database:
+
+```bash
+npx sequelize-cli db:create
+npx sequelize-cli db:migrate
+npx sequelize-cli db:seed:all
+npm start
+```
+
+Server berjalan di `http://localhost:3000`.
+
+### Environment variable
+
+| Nama | Wajib | Keterangan |
+|---|---|---|
+| `PORT` | ❌ | Port server, default `3000` |
+| `SECRET_KEY` | ✅ | Kunci JWT, string acak yang panjang. Server tidak mau start kalau kosong. |
+| `ALLOWED_IP` | ❌ | Awalan IP jaringan WiFi sekolah, boleh lebih dari satu (pisahkan dengan koma), contoh `192.168.10.,10.10.`. Kosong = pengecekan dilewati (untuk development). |
+| `CLIENT_URL` | ✅ di production | Alamat client untuk CORS dan socket. Boleh lebih dari satu, pisahkan dengan koma, contoh `http://localhost:5173,http://192.168.10.5:5173`. Kosong = semua alamat diizinkan. |
+| `DATABASE_URL` | ✅ di production | URL PostgreSQL saat `NODE_ENV=production` |
+
+### Akun demo (dari seeder)
+
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| Guru (Matematika) | `siti.rahmawati` | `guru123` |
+| Guru (B. Indonesia) | `andi.pratama` | `guru123` |
+| Siswa X IPA 1 | `2024001`, `2024002`, `2024003` | `siswa123` |
+| Siswa XI IPS 1 | `2023001`, `2023002`, `2023003` | `siswa123` |
+| Siswa XII IPA 1 | `2022001`, `2022002`, `2022003` | `siswa123` |
+
+## Testing
+
+```bash
+npm run dbTest        # sekali saja: buat database test
+npm run migrateTest   # sekali saja / setiap ada migration baru
+npm test
+```
+
+Hasil saat ini: 7 file test, 153 test lolos, coverage sekitar 96%.
+
+## Panduan jaringan ujian (untuk admin IT)
+
+Web tidak bisa mematikan data seluler atau memblokir aplikasi lain di HP siswa. Karena itu, pengamanan jaringan dilakukan di dua tempat:
+
+1. **Server hanya menerima siswa dari WiFi sekolah.** Isi `ALLOWED_IP` dengan awalan IP jaringan WiFi ujian.
+   - Contoh: kalau HP yang tersambung ke WiFi ujian mendapat IP `192.168.10.xxx`, isi `ALLOWED_IP=192.168.10.`
+   - Siswa yang memakai data seluler akan mendapat pesan `Please connect to the school WiFi`.
+2. **WiFi ujian tanpa internet (disarankan).** Jalankan server dan client di komputer sekolah (jaringan lokal), lalu atur router/access point WiFi ujian supaya:
+   - **tidak punya akses internet** (matikan WAN atau pasang firewall untuk SSID ujian), sehingga Google dan situs lain tidak bisa dibuka
+   - hanya bisa mengakses IP komputer server (contoh `192.168.10.5`)
+   - memakai SSID dan password khusus ujian yang diganti setiap periode ujian
+
+   Kalau kedua langkah ini dipakai bersama, HP siswa praktis hanya bisa membuka web ujian.
+3. Kalau server ditaruh di belakang reverse proxy (Nginx atau hosting online), IP asli siswa hanya terbaca kalau Express diberi setting `app.set('trust proxy', 1)`. Tanpa itu, pengecekan `ALLOWED_IP` tidak akan cocok.
+
+Alur di hari ujian:
+1. Guru membuka halaman token (mode proyektor) atau `GET /exams/:id/token`, lalu menampilkannya di depan kelas. Token berganti otomatis tiap 15 menit.
+2. Siswa login dengan NIS, memilih ujian, lalu memasukkan token.
+3. Guru memantau dari halaman monitor. Kalau ujian siswa terkunci karena pelanggaran, guru bisa membukanya kembali.
+
+---
+
+## API Docs
+
+Base URL: `http://localhost:3000`
+
+Endpoint yang butuh login memakai header:
+
+```
+Authorization: Bearer <access_token>
+```
+
+### Error umum
+
+| Status | Contoh response | Kapan |
+|---|---|---|
+| 400 | `{ "message": "Validation error", "errors": [{ "field": "title", "message": "Title is required" }] }` | Validasi data gagal |
+| 400 | `{ "message": "Invalid input" }` | Id atau query tidak valid (contoh `/exams/abc`) |
+| 401 | `{ "message": "Please login first" }` | Tanpa token, token salah atau kedaluwarsa, atau user sudah dihapus |
+| 403 | `{ "message": "You dont have any access" }` | Role tidak sesuai, atau bukan pemilik data |
+| 403 | `{ "message": "Please connect to the school WiFi" }` | Siswa di luar jaringan sekolah |
+| 404 | `{ "message": "Data not found" }` | Data atau route tidak ada |
+| 413 | `{ "message": "Request body is too large" }` | Body lebih dari 100kb |
+| 429 | `{ "message": "Too many login attempts, please try again in 15 minutes" }` | Login gagal 10 kali dalam 15 menit |
+| 500 | `{ "message": "Internal Server Error" }` | Error server |
+
+---
+
+### Auth & User
+
+#### `POST /users/login`
+Public. Dibatasi 10 kali login gagal per 15 menit (per IP + username).
+
+Body:
+```json
+{ "username": "admin", "password": "admin123" }
+```
+Response `200`:
+```json
+{
+  "message": "Success login",
+  "access_token": "eyJhbGciOi...",
+  "user": { "id": 1, "name": "Budi Santoso", "username": "admin", "role": "Admin", "classId": null }
+}
+```
+Error: `400` username atau password kosong, `401` `{ "message": "invalid username or email or password" }`, `429`.
+
+#### `GET /users` (Admin)
+Query (opsional): `search` (nama atau NIS), `role`, `classId`, `page` (default 1), `limit` (default 10, maksimal 100).
+
+Response `200`:
+```json
+{
+  "message": "Success read users",
+  "users": [{ "id": 4, "name": "Aisyah Putri", "username": "2024001", "role": "Siswa", "classId": 1, "Class": { "id": 1, "name": "X IPA 1" } }],
+  "totalUsers": 12,
+  "totalPages": 2,
+  "currentPage": 1
+}
+```
+
+#### `GET /users/:id` (Admin)
+Response `200`: `{ "message": "Success read user with id 4", "user": { ... } }`. Error `404`.
+
+#### `POST /users` (Admin)
+Body:
+```json
+{ "name": "Joko Susilo", "username": "2024099", "password": "siswa123", "role": "Siswa", "classId": 1 }
+```
+- `role`: `Admin` / `Guru` / `Siswa`
+- `classId` wajib untuk Siswa, dan diabaikan untuk role lain
+- Password minimal 6 karakter
+
+Response `201`: `{ "message": "Success create new user", "user": { "id": 13, "name": "Joko Susilo", ... } }`
+Error `400`: `Username already taken`, `Class is required for student`, dll.
+
+#### `PUT /users/:id` (Admin)
+Body sama seperti `POST /users`. `password` boleh dikosongkan; kalau diisi, password user di-reset.
+Response `200`: `{ "message": "Success edit user with id 13", "user": { ... } }`
+Error `400` `You cannot change your own role`, `404`.
+
+#### `DELETE /users/:id` (Admin)
+Response `200`: `{ "message": "Success delete user with id 13" }`
+Error `400` `You cannot delete your own account` / `User still has exams`, `404`.
+
+#### `GET /users/import/template` (Admin)
+Response `200`: file `template-import-siswa.xlsx` dengan kolom **NIS | Nama | Kelas | Password (boleh kosong)**.
+
+#### `POST /users/import` (Admin)
+Body `multipart/form-data`, field `file`: file `.xlsx`, maksimal 2MB dan 500 siswa.
+- Nama kelas harus sudah ada (tidak peka huruf besar/kecil).
+- Password yang dikosongkan diganti password acak 6 karakter.
+- Kalau ada satu baris saja yang salah, tidak ada data yang disimpan.
+
+Response `201`: file Excel **kartu login** (No, NIS, Nama, Kelas, Password). Header `X-Total-Imported` berisi jumlah siswa.
+
+Error `400`:
+```json
+{
+  "message": "Import failed, please fix the rows below",
+  "errors": [
+    { "row": 2, "message": "Class \"X IPA 9\" not found" },
+    { "row": 7, "message": "NIS 2024001 already registered" }
+  ]
+}
+```
+Error lain: `Please upload an Excel file`, `Only .xlsx files are allowed`, `Invalid Excel file`.
+
+---
+
+### Kelas & Mapel
+
+| Method | Path | Role | Body |
+|---|---|---|---|
+| GET | `/classes` | Admin, Guru | |
+| POST | `/classes` | Admin | `{ "name": "X IPS 2" }` |
+| PUT | `/classes/:id` | Admin | `{ "name": "X IPS 3" }` |
+| DELETE | `/classes/:id` | Admin | |
+| GET | `/subjects` | Admin, Guru | |
+| POST | `/subjects` | Admin | `{ "name": "Kimia" }` |
+| PUT | `/subjects/:id` | Admin | `{ "name": "Kimia Dasar" }` |
+| DELETE | `/subjects/:id` | Admin | |
+
+Response:
+- `GET /classes`: `{ "message": "Success read classes", "classes": [{ "id": 1, "name": "X IPA 1" }] }`. Bentuk response mapel sama, dengan key `subjects`.
+- `POST`: `201` `{ "message": "Success create new class", "class": { "id": 4, "name": "X IPS 2" } }`
+
+Error:
+- `400` `Class name already exists`
+- `400` `Class still has students` (kelas masih punya siswa)
+- `400` `Subject still has exams` (mapel masih dipakai ujian)
+- `404`
+
+---
+
+### Ujian (Admin, Guru)
+
+Guru hanya bisa mengakses ujian miliknya; Admin bisa mengakses semua ujian.
+
+#### `GET /exams`
+Query: `search` (judul), `subjectId`, `page`, `limit`.
+Response `200`:
+```json
+{
+  "message": "Success read exams",
+  "exams": [{
+    "id": 1, "title": "Penilaian Akhir Semester Ganjil Matematika", "subjectId": 1, "teacherId": 2,
+    "duration": 90, "startTime": "2026-12-01T00:00:00.000Z", "endTime": "2027-12-31T08:00:00.000Z",
+    "maxViolation": 3, "isShuffle": true,
+    "Subject": { "id": 1, "name": "Matematika" },
+    "Teacher": { "id": 2, "name": "Siti Rahmawati" },
+    "Classes": [{ "id": 1, "name": "X IPA 1" }, { "id": 3, "name": "XII IPA 1" }]
+  }],
+  "totalExams": 1, "totalPages": 1, "currentPage": 1
+}
+```
+
+#### `GET /exams/:id`
+Response `200`: `{ "message": "...", "exam": { ... }, "totalQuestions": 6 }`
+
+#### `POST /exams`
+Body:
+```json
+{
+  "title": "Ulangan Harian Fisika",
+  "subjectId": 3,
+  "duration": 45,
+  "startTime": "2026-12-20T07:00:00+07:00",
+  "endTime": "2026-12-20T12:00:00+07:00",
+  "maxViolation": 3,
+  "isShuffle": true,
+  "classIds": [1, 3]
+}
+```
+- `teacherId` otomatis diisi dengan id akun yang login
+- `maxViolation` (default 3) dan `isShuffle` (default `true`) opsional
+
+Response `201`: `{ "message": "Success create new exam", "exam": { ..., "classIds": [1, 3] } }`
+Error `400`: `Please choose at least one class`, `Invalid class`, `End time must be after start time`.
+
+#### `PUT /exams/:id`
+Body sama seperti `POST /exams`. Daftar kelas diganti seluruhnya dengan `classIds` yang baru.
+
+#### `DELETE /exams/:id`
+Response `200`. Error `400` `Exam already has attempts`: ujian yang sudah dikerjakan siswa tidak bisa dihapus, supaya nilainya tidak hilang.
+
+#### `GET /exams/:id/token`
+Response `200`:
+```json
+{ "message": "Success read token for exam with id 1", "token": "K7PQ2M", "expiredAt": "2026-12-14T00:45:00.000Z" }
+```
+Token dibuat ulang otomatis setelah 15 menit.
+
+---
+
+### Soal (Admin, Guru pemilik ujian)
+
+#### `GET /exams/:id/questions`
+Response `200`: `{ "message": "...", "questions": [{ "id": 1, "type": "pg", "text": "...", "imgUrl": null, "optionA": "5", ..., "correctAnswer": "B", "point": 2 }] }`
+
+#### `POST /exams/:id/questions`
+Body bisa berupa JSON, atau `multipart/form-data` kalau ada gambar (field `image`: jpg/png/webp, maksimal 2MB).
+
+Soal pilihan ganda:
+```json
+{ "type": "pg", "text": "Satuan gaya adalah ...", "optionA": "Joule", "optionB": "Newton", "optionC": "Watt", "optionD": "Pascal", "optionE": "", "correctAnswer": "B", "point": 2 }
+```
+Soal essay (opsi dan kunci jawaban diabaikan):
+```json
+{ "type": "essay", "text": "Jelaskan hukum Newton 1!", "point": 10 }
+```
+Response `201`: `{ "message": "Success create new question", "question": { ..., "imgUrl": "/uploads/1797...png" } }`
+Gambar bisa dibuka di `http://localhost:3000/uploads/<nama-file>`.
+
+Error `400`:
+- `Option A to D are required for multiple choice`
+- `Correct answer option is empty`
+- `Only jpg, png, or webp images are allowed`
+- `File size must be less than 2MB`
+- `Exam already has attempts, questions cannot be changed`
+
+#### `PUT /questions/:id`
+Body sama seperti `POST`. Kalau ada gambar baru, gambar lama dihapus.
+
+#### `DELETE /questions/:id`
+Response `200`. Gambar soal ikut dihapus.
+
+---
+
+### Monitor, hasil & penilaian (Admin, Guru pemilik ujian)
+
+#### `GET /exams/:id/monitor`
+Semua siswa di kelas peserta, termasuk yang belum mulai.
+```json
+{
+  "message": "Success read monitor for exam with id 1",
+  "exam": { "id": 1, "title": "...", "duration": 90, "maxViolation": 3, "Classes": [...] },
+  "summary": { "notStarted": 4, "ongoing": 0, "locked": 1, "finished": 1 },
+  "students": [{
+    "id": 4, "name": "Aisyah Putri", "username": "2024001", "Class": { "id": 1, "name": "X IPA 1" },
+    "attempt": { "id": 1, "status": "finished", "violationCount": 0, "startedAt": "...", "finishedAt": "...", "deadline": "..." }
+  }]
+}
+```
+`attempt` bernilai `null` kalau siswa belum mulai.
+
+#### `GET /exams/:id/results`
+```json
+{
+  "message": "...",
+  "exam": { ... },
+  "summary": { "totalFinished": 1, "average": 70, "highest": 70, "lowest": 70 },
+  "results": [{ "id": 1, "Student": { ... }, "status": "finished", "score": 70, "violationCount": 0, "startedAt": "...", "finishedAt": "...", "pendingEssay": 0 }]
+}
+```
+`pendingEssay` adalah jumlah jawaban essay yang belum dinilai.
+
+#### `GET /exams/:id/results/export`
+Response `200`: file Excel nilai semua siswa peserta (NIS, nama, kelas, status, nilai, essay yang belum dinilai, pelanggaran, waktu mulai dan selesai).
+
+#### `GET /attempts/:id`
+Detail jawaban satu siswa, sesuai urutan soal yang dia lihat, lengkap dengan kunci jawaban dan riwayat pelanggaran.
+```json
+{
+  "attempt": { "id": 1, "status": "finished", "score": 70, ... },
+  "exam": { "id": 1, "title": "..." },
+  "student": { "id": 4, "name": "Aisyah Putri", ... },
+  "questions": [{ "number": 1, "questionId": 5, "type": "pg", "text": "...", "optionA": "...", "correctAnswer": "C", "point": 2, "answer": { "id": 3, "answer": "C", "score": 2 } }],
+  "violations": [{ "id": 1, "type": "tab", "createdAt": "..." }]
+}
+```
+
+#### `PATCH /attempts/:id/unlock`
+Membuka ujian siswa yang terkunci. Jumlah pelanggarannya **tidak** di-reset, jadi satu pelanggaran lagi akan langsung mengunci ujiannya lagi. Kalau waktunya sudah habis, ujian langsung ditutup dan dinilai.
+
+Response `200`: `{ "message": "Success unlock attempt with id 2", "attempt": { "id": 2, "status": "ongoing" } }`
+Error `400` `Attempt is not locked`.
+
+#### `PATCH /answers/:id/score`
+Menilai jawaban essay. Hanya bisa dilakukan setelah siswa selesai.
+
+Body:
+```json
+{ "score": 8 }
+```
+Response `200`:
+```json
+{ "message": "Success score answer with id 3", "answer": { "id": 3, "questionId": 6, "score": 8 }, "attemptScore": 60 }
+```
+Error `400`:
+- `Only essay answers can be scored manually`
+- `Score must be between 0 and 10` (maksimal sesuai poin soal)
+- `Attempt is not finished yet`
+
+---
+
+### Siswa (role Siswa, wajib dari WiFi sekolah)
+
+#### `GET /student/exams`
+Daftar ujian untuk kelas siswa. Nilai **tidak** ditampilkan ke siswa.
+```json
+{
+  "message": "Success read exams",
+  "exams": [{
+    "id": 1, "title": "...", "duration": 90, "startTime": "...", "endTime": "...",
+    "Subject": { "id": 1, "name": "Matematika" }, "Teacher": { "id": 2, "name": "Siti Rahmawati" },
+    "examStatus": "open",
+    "attempt": { "id": 1, "status": "ongoing" }
+  }]
+}
+```
+- `examStatus`: `upcoming` / `open` / `closed`
+- `attempt` bernilai `null` kalau siswa belum mulai
+
+#### `POST /student/exams/:id/start`
+Body:
+```json
+{ "token": "K7PQ2M" }
+```
+Token tidak peka huruf besar/kecil.
+- `201` `Success start exam`: attempt baru
+- `200` `Success continue exam`: siswa sudah pernah mulai (misalnya HP mati), jadi lanjut di attempt yang sama
+
+Response:
+```json
+{ "message": "Success start exam", "attempt": { "id": 1, "status": "ongoing", "startedAt": "..." } }
+```
+Error:
+- `400` `Invalid or expired token`, `Exam has not started yet`, `Exam is closed`, `You have finished this exam`
+- `403` `Your exam is locked, please contact your teacher`
+- `404` ujian bukan untuk kelas siswa
+
+#### `GET /student/attempts/:id`
+Soal sesuai urutan acak milik siswa. **Kunci jawaban tidak dikirim.**
+```json
+{
+  "attempt": { "id": 1, "status": "ongoing", "startedAt": "...", "deadline": "...", "serverTime": "...", "violationCount": 0, "maxViolation": 3 },
+  "exam": { "id": 1, "title": "...", "Subject": { "id": 1, "name": "Matematika" } },
+  "questions": [{
+    "id": 5, "number": 1, "type": "pg", "text": "...", "imgUrl": null,
+    "options": [{ "key": "C", "text": "7" }, { "key": "A", "text": "5" }],
+    "answer": null
+  }]
+}
+```
+`deadline` dipakai client untuk timer: nilainya mana yang lebih dulu antara waktu mulai + durasi atau jam tutup ujian. `serverTime` adalah jam server saat response dikirim, supaya timer tetap benar walaupun jam HP siswa salah.
+
+#### `PUT /student/attempts/:id/answers`
+Simpan otomatis satu jawaban. Untuk PG, `answer` diisi key opsi; untuk essay, teks (maksimal 5000 karakter). Isi `null` atau `""` untuk menghapus jawaban.
+```json
+{ "questionId": 5, "answer": "C" }
+```
+Response `200`: `{ "message": "Success save answer", "answer": { "questionId": 5, "answer": "C" } }`
+Error `400` `Invalid question` / `Invalid answer` / `Time is up` (ujian langsung ditutup), `403` terkunci.
+
+#### `POST /student/attempts/:id/violations`
+Dikirim client saat siswa pindah tab (`tab`), keluar fullscreen (`fullscreen`), atau halaman kehilangan fokus (`blur`).
+```json
+{ "type": "tab" }
+```
+Response `201`:
+```json
+{ "message": "Violation recorded", "violationCount": 1, "maxViolation": 3, "status": "ongoing" }
+```
+Pada pelanggaran ke-`maxViolation`, `status` menjadi `locked` dan message berisi `Your exam is locked, please contact your teacher`.
+
+#### `POST /student/attempts/:id/finish`
+Response `200`: `{ "message": "Success finish exam", "attempt": { "id": 1, "status": "finished", "finishedAt": "..." } }`
+
+---
+
+### Socket (monitor realtime guru)
+
+Socket memakai URL yang sama dengan server. Akun siswa ditolak.
+
+```js
+import { io } from 'socket.io-client'
+
+const socket = io('http://localhost:3000', { auth: { access_token } })
+
+socket.emit('monitor:join', examId)
+socket.on('monitor:joined', ({ examId }) => {})
+socket.on('monitor:error', ({ message }) => {})
+
+socket.on('attempt:update', (data) => {
+    // { id, examId, studentId, status, violationCount, startedAt, finishedAt }
+})
+
+socket.emit('monitor:leave', examId)
+```
+
+`attempt:update` dikirim saat siswa mulai, melanggar, terkunci, selesai (termasuk saat waktu habis), dan saat guru membuka kunci.

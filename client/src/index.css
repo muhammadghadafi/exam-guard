@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* mode gelap aktif kalau <html> punya class "dark" */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+    /* warna utama: teal tua */
+    --color-primary-50: #effaf8;
+    --color-primary-100: #d6f2ed;
+    --color-primary-200: #afe4db;
+    --color-primary-300: #7ccfc3;
+    --color-primary-400: #4bb3a7;
+    --color-primary-500: #2f968c;
+    --color-primary-600: #237871;
+    --color-primary-700: #1f605b;
+    --color-primary-800: #1c4d4a;
+    --color-primary-900: #1a403e;
+    --color-primary-950: #0a2524;
+
+    /* aksen: amber */
+    --color-accent-100: #fef3c7;
+    --color-accent-400: #fbbf24;
+    --color-accent-500: #f59e0b;
+    --color-accent-600: #d97706;
+}
+
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-slate-50 font-sans text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100;
+    }
+}

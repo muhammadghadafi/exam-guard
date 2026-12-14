@@ -1,1 +1,60 @@
-# exam-guard
+# Exam Guard: Ujian Online SMA Keluarga Universal
+
+[![CI](https://github.com/muhammadghadafi/exam-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammadghadafi/exam-guard/actions/workflows/ci.yml)
+
+Aplikasi ujian online (CBT) untuk SMA Keluarga Universal. Siswa mengerjakan ujian dari HP lewat WiFi sekolah, dengan pengawasan anti-curang otomatis. Guru membuat soal, membagikan token, dan memantau ujian secara realtime. Admin (guru informatika) mengelola akun siswa per kelas lewat Excel.
+
+## Fitur utama
+
+- **Anti-curang**: layar penuh, deteksi pindah tab / aplikasi, peringatan dan kunci otomatis, token ujian yang berganti tiap 15 menit, soal & pilihan diacak per siswa, hanya bisa diakses dari WiFi sekolah
+- **Jalan tanpa internet**: server dan client dijalankan di jaringan lokal sekolah, semua aset di-bundle
+- **Monitor realtime** untuk guru (socket.io) dan buka kunci siswa
+- **Soal lengkap**: pilihan ganda & essay, gambar, rumus matematika (KaTeX)
+- **Nilai otomatis** untuk pilihan ganda, penilaian essay manual, grafik & export Excel
+- **Import siswa dari Excel** + kartu login otomatis
+- **PWA**, mode gelap, responsif di HP dan desktop
+
+## Struktur repo
+
+| Folder | Isi |
+|---|---|
+| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (153 test) |
+| [`client/`](client/README.md) | Web: React 19, Vite, Tailwind CSS v4, React Router, Recharts, KaTeX, PWA |
+| `PLAN.md` | Rencana dan checklist pengerjaan |
+
+## Menjalankan di lokal
+
+Butuh Node.js 20+ dan PostgreSQL.
+
+```bash
+# server
+cd server
+npm install
+cp env-template.txt .env        # isi SECRET_KEY, sesuaikan user PostgreSQL di config/config.json
+npx sequelize-cli db:create
+npx sequelize-cli db:migrate
+npx sequelize-cli db:seed:all
+npm start                        # http://localhost:3000
+
+# client (terminal lain)
+cd client
+npm install
+cp env-template.txt .env
+npm run dev                      # http://localhost:5173
+```
+
+Akun demo: `admin` / `admin123`, guru `siti.rahmawati` / `guru123`, siswa `2024001` / `siswa123`.
+
+## Hari ujian di sekolah
+
+1. Jalankan server dan client di komputer sekolah yang tersambung ke WiFi ujian.
+2. WiFi ujian dibuat **tanpa internet** dan hanya bisa mengakses komputer server. Isi `ALLOWED_IP` supaya siswa yang memakai data seluler ditolak.
+3. Guru membuka **mode proyektor** untuk menampilkan token di depan kelas.
+4. Siswa login dengan NIS di HP, memilih ujian, memasukkan token, lalu mengerjakan dalam layar penuh.
+5. Guru memantau dari halaman **Monitor**, membuka kunci siswa yang terkunci, lalu melihat **Hasil** dan menilai essay.
+
+Panduan lengkap jaringan ada di [server/README.md](server/README.md#panduan-jaringan-ujian-untuk-admin-it), dan cara tes di HP ada di [client/README.md](client/README.md#tes-di-hp-lewat-wifi).
+
+## Lisensi
+
+MIT, lihat [LICENSE](LICENSE).
