@@ -10,9 +10,10 @@ const router = require('./routes')
 const errorHandler = require('./middlewares/errorHandler')
 
 // di production hanya domain client yang boleh akses
+// CLIENT_URL boleh lebih dari satu, pisahkan dengan koma (misalnya localhost + IP laptop untuk HP)
 // exposedHeaders supaya client bisa membaca nama file Excel & jumlah siswa yang di-import
 app.use(cors({
-    origin: process.env.CLIENT_URL || '*',
+    origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',').map((el) => el.trim()) : '*',
     exposedHeaders: ['Content-Disposition', 'X-Total-Imported']
 }))
 // cross-origin supaya gambar soal di /uploads bisa tampil di client

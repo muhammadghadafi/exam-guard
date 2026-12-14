@@ -8,12 +8,15 @@ const colors = {
 
 // Menampilkan toast, type: "success" | "error" | "warning"
 export function showNotification(text, type = "error") {
+    // di HP muncul di atas supaya tidak menutupi tombol navigasi di bawah layar
+    const isMobile = window.innerWidth < 640;
+
     Toastify({
         text,
         duration: 3500,
         close: true,
-        gravity: "bottom",
-        position: "right",
+        gravity: isMobile ? "top" : "bottom",
+        position: isMobile ? "center" : "right",
         stopOnFocus: true,
         style: {
             background: colors[type] || colors.error,

@@ -7,7 +7,7 @@ let io = null
 // client guru: io(url, { auth: { access_token } }), lalu emit('monitor:join', examId)
 const initSocket = (server) => {
     io = new Server(server, {
-        cors: { origin: process.env.CLIENT_URL || '*' }
+        cors: { origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',').map((el) => el.trim()) : '*' }
     })
 
     // hanya Admin & Guru yang boleh konek

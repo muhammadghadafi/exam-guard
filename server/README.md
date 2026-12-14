@@ -136,7 +136,7 @@ Server berjalan di `http://localhost:3000`.
 | `PORT` | ❌ | Port server, default `3000` |
 | `SECRET_KEY` | ✅ | Kunci JWT, string acak yang panjang. Server tidak mau start kalau kosong. |
 | `ALLOWED_IP` | ❌ | Awalan IP jaringan WiFi sekolah, boleh lebih dari satu (pisahkan dengan koma), contoh `192.168.10.,10.10.`. Kosong = pengecekan dilewati (untuk development). |
-| `CLIENT_URL` | ✅ di production | Domain client untuk CORS dan socket, contoh `http://192.168.10.5:5173`. Kosong = semua domain diizinkan. |
+| `CLIENT_URL` | ✅ di production | Alamat client untuk CORS dan socket. Boleh lebih dari satu, pisahkan dengan koma, contoh `http://localhost:5173,http://192.168.10.5:5173`. Kosong = semua alamat diizinkan. |
 | `DATABASE_URL` | ✅ di production | URL PostgreSQL saat `NODE_ENV=production` |
 
 ### Akun demo (dari seeder)
@@ -176,7 +176,7 @@ Web tidak bisa mematikan data seluler atau memblokir aplikasi lain di HP siswa. 
 3. Kalau server ditaruh di belakang reverse proxy (Nginx atau hosting online), IP asli siswa hanya terbaca kalau Express diberi setting `app.set('trust proxy', 1)`. Tanpa itu, pengecekan `ALLOWED_IP` tidak akan cocok.
 
 Alur di hari ujian:
-1. Guru membuka `GET /exams/:id/token` lalu menulis token di papan. Token berganti otomatis tiap 15 menit.
+1. Guru membuka halaman token (mode proyektor) atau `GET /exams/:id/token`, lalu menampilkannya di depan kelas. Token berganti otomatis tiap 15 menit.
 2. Siswa login dengan NIS, memilih ujian, lalu memasukkan token.
 3. Guru memantau dari halaman monitor. Kalau ujian siswa terkunci karena pelanggaran, guru bisa membukanya kembali.
 
@@ -516,7 +516,7 @@ Error:
 Soal sesuai urutan acak milik siswa. **Kunci jawaban tidak dikirim.**
 ```json
 {
-  "attempt": { "id": 1, "status": "ongoing", "startedAt": "...", "deadline": "...", "violationCount": 0, "maxViolation": 3 },
+  "attempt": { "id": 1, "status": "ongoing", "startedAt": "...", "deadline": "...", "serverTime": "...", "violationCount": 0, "maxViolation": 3 },
   "exam": { "id": 1, "title": "...", "Subject": { "id": 1, "name": "Matematika" } },
   "questions": [{
     "id": 5, "number": 1, "type": "pg", "text": "...", "imgUrl": null,
@@ -525,7 +525,7 @@ Soal sesuai urutan acak milik siswa. **Kunci jawaban tidak dikirim.**
   }]
 }
 ```
-`deadline` dipakai client untuk timer: nilainya mana yang lebih dulu antara waktu mulai + durasi atau jam tutup ujian.
+`deadline` dipakai client untuk timer: nilainya mana yang lebih dulu antara waktu mulai + durasi atau jam tutup ujian. `serverTime` adalah jam server saat response dikirim, supaya timer tetap benar walaupun jam HP siswa salah.
 
 #### `PUT /student/attempts/:id/answers`
 Simpan otomatis satu jawaban. Untuk PG, `answer` diisi key opsi; untuk essay, teks (maksimal 5000 karakter). Isi `null` atau `""` untuk menghapus jawaban.

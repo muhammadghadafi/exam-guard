@@ -1,6 +1,7 @@
-import { useContext } from "react";
+import { Suspense, useContext } from "react";
 import { Navigate, Outlet } from "react-router";
 import Navbar from "../components/Navbar";
+import Loading from "../components/Loading";
 import { themeContext } from "../contexts/initialContext";
 
 // showNavbar=false untuk layar penuh (ExamRoom, TokenProjector)
@@ -20,7 +21,9 @@ export default function BaseLayout({ showNavbar = true }) {
                 <div className="min-h-screen bg-slate-50 text-slate-800">
                     {showNavbar && <Navbar />}
                     <main className={showNavbar ? "mx-auto max-w-3xl px-4 py-6" : ""}>
-                        <Outlet />
+                        <Suspense fallback={<Loading text="Membuka halaman..." />}>
+                            <Outlet />
+                        </Suspense>
                     </main>
                 </div>
             </>
@@ -34,7 +37,9 @@ export default function BaseLayout({ showNavbar = true }) {
                     {showNavbar && <Navbar />}
                     <main className={showNavbar ? "px-4 py-6 sm:px-6 lg:ml-64 lg:px-10 lg:py-8" : ""}>
                         <div className={showNavbar ? "mx-auto max-w-6xl" : ""}>
-                            <Outlet />
+                            <Suspense fallback={<Loading text="Membuka halaman..." />}>
+                                <Outlet />
+                            </Suspense>
                         </div>
                     </main>
                 </div>

@@ -211,6 +211,8 @@ class StudentController {
                     status: attempt.status,
                     startedAt: attempt.startedAt,
                     deadline: getDeadline(attempt, attempt.Exam),
+                    // jam server, supaya timer di HP tetap benar walaupun jam HP salah
+                    serverTime: new Date(),
                     violationCount: attempt.violationCount,
                     maxViolation: attempt.Exam.maxViolation
                 },

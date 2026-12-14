@@ -133,7 +133,7 @@ Semua aset (font, ikon, KaTeX) di-bundle, tanpa CDN, supaya jalan di WiFi ujian 
 | `/exams/add`, `/exams/:id/edit` | `AddExam`, `EditExam` | Admin, Guru |
 | `/exams/:id` | `ExamDetail` (soal + token) | Admin, Guru |
 | `/exams/:id/token` | `TokenProjector` (layar penuh + hitung mundur) | Admin, Guru |
-| `/exams/:id/questions/add`, `/questions/:id/edit` | `AddQuestion`, `EditQuestion` | Admin, Guru |
+| `/exams/:id/questions/add`, `/exams/:id/questions/:questionId/edit` | `AddQuestion`, `EditQuestion` | Admin, Guru |
 | `/exams/:id/monitor` | `Monitor` (realtime socket, unlock) | Admin, Guru |
 | `/exams/:id/results` | `Results` (grafik, export Excel) | Admin, Guru |
 | `/attempts/:id` | `AttemptDetail` (jawaban + nilai essay) | Admin, Guru |
@@ -173,11 +173,11 @@ Tenang & terpercaya: teal tua + aksen amber, font Plus Jakarta Sans. Mode gelap 
 ## Urutan kerja client
 - [x] Setup Vite, Tailwind, font, lint, env, `.gitignore`
 - [x] Fondasi: baseUrl, api, showNotification, tema (Context), App.jsx + RoleRoute, BaseLayout, Navbar, komponen dasar
-- [ ] Login (redirect per role) + logout
-- [ ] Admin: Classes, Subjects, Users (search, filter, pagination), Add/Edit User, Import Excel
-- [ ] Guru: Exams, Add/Edit Exam, ExamDetail + soal (gambar, rumus), TokenProjector
-- [ ] Siswa: StudentExams + token, ExamRoom (anti-curang, timer, autosave, ragu-ragu, konfirmasi)
-- [ ] Guru: Monitor realtime, Results + grafik + export, AttemptDetail + nilai essay
-- [ ] PWA, NotFound, judul tab, favicon
-- [ ] Lint, build, audit, cek keamanan client
+- [x] Login (redirect per role) + logout
+- [x] Admin: Classes, Subjects, Users (search, filter, pagination), Add/Edit User, Import Excel
+- [x] Guru: Exams, Add/Edit Exam, ExamDetail + soal (gambar, rumus), TokenProjector
+- [x] Siswa: StudentExams + token, ExamRoom (anti-curang, timer, autosave, ragu-ragu, konfirmasi)
+- [x] Guru: Monitor realtime, Results + grafik + export, AttemptDetail + nilai essay
+- [x] PWA, NotFound, judul tab, favicon, code splitting
+- [x] Lint, build, audit, cek keamanan client
 - [ ] Tes di HP asli lewat WiFi

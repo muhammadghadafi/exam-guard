@@ -125,6 +125,7 @@ describe('Doing the exam', () => {
         expect(response.status).toBe(200)
         expect(response.body.questions).toHaveLength(6)
         expect(response.body.attempt).toHaveProperty('deadline')
+        expect(response.body.attempt).toHaveProperty('serverTime')
         expect(JSON.stringify(response.body)).not.toContain('correctAnswer')
         questions = response.body.questions
     })
