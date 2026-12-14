@@ -30,6 +30,12 @@
 @layer base {
     html {
         -webkit-tap-highlight-color: transparent;
+        /* matikan zoom cubit & ketuk dua kali, geser tetap bisa */
+        touch-action: pan-x pan-y;
+        /* teks tidak membesar sendiri saat HP dimiringkan */
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        overflow-x: hidden;
     }
 
     body {
