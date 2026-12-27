@@ -226,3 +226,121 @@ describe('PUT, DELETE /questions/:id', () => {
         expect(imageExists(imgUrl)).toBe(false)
     })
 })
+
+describe('POST /exams/:id/questions/import/preview', () => {
+    const wordFile = fs.readFileSync(`${__dirname}/files/soal-contoh.docx`)
+    const wordOptions = { filename: 'soal.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
+    let previewImages = []
+
+    afterAll(() => {
+        previewImages.forEach((el) => fs.rmSync(`.${el}`, { force: true }))
+    })
+
+    test('read Word file → 200, questions not saved yet', async () => {
+        const before = await request(app).get(`/exams/${examId}/questions`).set('Authorization', guruToken)
+        const response = await request(app).post(`/exams/${examId}/questions/import/preview`).set('Authorization', guruToken).attach('document', wordFile, wordOptions)
+        const after = await request(app).get(`/exams/${examId}/questions`).set('Authorization', guruToken)
+
+        previewImages = response.body.questions.map((el) => el.imgUrl).filter(Boolean)
+
+        expect(response.status).toBe(200)
+        expect(response.body.questions).toHaveLength(4)
+        expect(response.body.questions[0]).toMatchObject({ type: 'pg', text: 'Hasil dari 2 + 3 adalah ...', optionB: '5', correctAnswer: 'B', point: 3 })
+        expect(imageExists(response.body.questions[0].imgUrl)).toBe(true)
+        expect(response.body.questions[1]).toMatchObject({ text: 'Perhatikan data berikut.\nNilai rata-rata dari 4, 6, 8 adalah ...', optionE: '9', imgUrl: null })
+        expect(response.body.questions[2]).toMatchObject({ type: 'essay', point: 5 })
+        expect(response.body.questions[3]).toMatchObject({ type: 'essay', optionA: '' })
+        expect(after.body.questions).toHaveLength(before.body.questions.length)
+    })
+
+    test('without file → 400', async () => {
+        const response = await request(app).post(`/exams/${examId}/questions/import/preview`).set('Authorization', guruToken)
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Please upload a Word file')
+    })
+
+    test('not a .docx file → 400', async () => {
+        const response = await request(app).post(`/exams/${examId}/questions/import/preview`).set('Authorization', guruToken).attach('document', Buffer.from('halo'), { filename: 'soal.txt', contentType: 'text/plain' })
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Only .docx files are allowed')
+    })
+
+    test('broken .docx file → 400', async () => {
+        const response = await request(app).post(`/exams/${examId}/questions/import/preview`).set('Authorization', guruToken).attach('document', Buffer.from('bukan word'), wordOptions)
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Word file cannot be read')
+    })
+
+    test('other guru exam → 403', async () => {
+        const response = await request(app).post('/exams/2/questions/import/preview').set('Authorization', guruToken).attach('document', wordFile, wordOptions)
+
+        expect(response.status).toBe(403)
+    })
+})
+
+describe('POST /exams/:id/questions/import', () => {
+    const essayBody = { type: 'essay', text: 'Jelaskan hukum Newton 1!', point: 5 }
+
+    test('save all questions → 201', async () => {
+        const before = await request(app).get(`/exams/${examId}/questions`).set('Authorization', guruToken)
+        const response = await request(app).post(`/exams/${examId}/questions/import`).set('Authorization', guruToken).send({ questions: [pgBody, essayBody] })
+        const after = await request(app).get(`/exams/${examId}/questions`).set('Authorization', guruToken)
+
+        expect(response.status).toBe(201)
+        expect(response.body.totalImported).toBe(2)
+        expect(after.body.questions).toHaveLength(before.body.questions.length + 2)
+        expect(after.body.questions.at(-1)).toMatchObject({ type: 'essay', correctAnswer: null, point: 5 })
+    })
+
+    test('one invalid question → 400 with its number, nothing saved', async () => {
+        const before = await request(app).get(`/exams/${examId}/questions`).set('Authorization', guruToken)
+        const response = await request(app).post(`/exams/${examId}/questions/import`).set('Authorization', guruToken).send({
+            questions: [pgBody, { ...pgBody, correctAnswer: 'E' }]
+        })
+        const after = await request(app).get(`/exams/${examId}/questions`).set('Authorization', guruToken)
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Question number 2: Correct answer option is empty')
+        expect(after.body.questions).toHaveLength(before.body.questions.length)
+    })
+
+    test('image path not from preview → ignored', async () => {
+        const response = await request(app).post(`/exams/${examId}/questions/import`).set('Authorization', guruToken).send({
+            questions: [{ ...essayBody, imgUrl: '/uploads/../app.js' }]
+        })
+        const after = await request(app).get(`/exams/${examId}/questions`).set('Authorization', guruToken)
+
+        expect(response.status).toBe(201)
+        expect(after.body.questions.at(-1).imgUrl).toBe(null)
+    })
+
+    test('empty or too many questions → 400', async () => {
+        const empty = await request(app).post(`/exams/${examId}/questions/import`).set('Authorization', guruToken).send({ questions: [] })
+        const tooMany = await request(app).post(`/exams/${examId}/questions/import`).set('Authorization', guruToken).send({ questions: Array(101).fill(essayBody) })
+
+        expect(empty.status).toBe(400)
+        expect(empty.body.message).toBe('Questions are required')
+        expect(tooMany.status).toBe(400)
+        expect(tooMany.body.message).toBe('Maximum 100 questions per import')
+    })
+
+    test('after a student started → 400', async () => {
+        const attempt = await Attempt.create({ examId, studentId: userIds.dimas, startedAt: new Date() })
+
+        const response = await request(app).post(`/exams/${examId}/questions/import`).set('Authorization', guruToken).send({ questions: [essayBody] })
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Exam already has attempts, questions cannot be changed')
+
+        await attempt.destroy()
+    })
+
+    test('other guru exam → 403', async () => {
+        const response = await request(app).post(`/exams/${examId}/questions/import`).set('Authorization', otherGuruToken).send({ questions: [essayBody] })
+
+        expect(response.status).toBe(403)
+    })
+})

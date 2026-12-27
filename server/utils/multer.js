@@ -47,4 +47,19 @@ const uploadExcel = multer({
     limits: { fileSize: 2 * 1024 * 1024 }
 })
 
-module.exports = { uploadImage, uploadExcel }
+// ===== import soal dari Word: dibaca dari memori, tidak disimpan =====
+const wordTypes = ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/octet-stream']
+
+const uploadWord = multer({
+    storage: multer.memoryStorage(),
+    fileFilter: (req, file, cb) => {
+        if (!wordTypes.includes(file.mimetype) || !file.originalname.toLowerCase().endsWith('.docx')) {
+            return cb({ name: "BadRequest", message: 'Only .docx files are allowed' })
+        }
+
+        cb(null, true)
+    },
+    limits: { fileSize: 5 * 1024 * 1024 }
+})
+
+module.exports = { uploadImage, uploadExcel, uploadWord }

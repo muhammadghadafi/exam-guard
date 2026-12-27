@@ -21,7 +21,7 @@ const errorHandler = (err, req, res, next) => {
         response = { message: 'Invalid input' }
     }
 
-    // body lebih dari 100kb
+    // body lebih dari 100kb (import soal 1mb)
     if (err.type === 'entity.too.large') {
         status = 413
         response = { message: 'Request body is too large' }
@@ -39,7 +39,9 @@ const errorHandler = (err, req, res, next) => {
 
     if (err.name === 'MulterError') {
         status = 400
-        response = { message: err.code === 'LIMIT_FILE_SIZE' ? 'File size must be less than 2MB' : 'Invalid file upload' }
+        // file Word (field "document") boleh sampai 5MB, file lain 2MB
+        const maxSize = err.field === 'document' ? '5MB' : '2MB'
+        response = { message: err.code === 'LIMIT_FILE_SIZE' ? `File size must be less than ${maxSize}` : 'Invalid file upload' }
     }
 
     if (err.name === 'LoginError') {

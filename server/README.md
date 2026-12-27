@@ -11,7 +11,7 @@ REST API untuk aplikasi ujian online (CBT) SMA Keluarga Universal yang dikerjaka
 
 ## Tech stack
 
-Node.js, Express 5, Sequelize, PostgreSQL, JWT, bcryptjs, socket.io, multer, exceljs, helmet, express-rate-limit, Jest + Supertest
+Node.js, Express 5, Sequelize, PostgreSQL, JWT, bcryptjs, socket.io, multer, exceljs, mammoth (baca Word), helmet, express-rate-limit, Jest + Supertest
 
 ## Role
 
@@ -158,7 +158,7 @@ npm run migrateTest   # sekali saja / setiap ada migration baru
 npm test
 ```
 
-Hasil saat ini: 7 file test, 153 test lolos, coverage sekitar 96%.
+Hasil saat ini: 7 file test, 164 test lolos.
 
 ## Panduan jaringan ujian (untuk admin IT)
 
@@ -406,6 +406,49 @@ Body sama seperti `POST`. Kalau ada gambar baru, gambar lama dihapus.
 
 #### `DELETE /questions/:id`
 Response `200`. Gambar soal ikut dihapus.
+
+#### `POST /exams/:id/questions/import/preview`
+Membaca soal dari file Word, **belum disimpan** ke database. `multipart/form-data`, field `document`: file `.docx` maksimal 5MB, maksimal 100 soal.
+
+Format di Word (contoh lengkap di `client/public/template-soal.docx`):
+```
+1. Ibu kota Indonesia adalah ...
+A. Bandung
+B. Jakarta
+C. Surabaya
+D. Medan
+Kunci: B
+Poin: 2
+
+2. Jelaskan proses fotosintesis!
+Jenis: Essay
+Poin: 10
+```
+- Nomor soal boleh diketik manual (harus urut) atau penomoran otomatis Word. Pilihan boleh `A.`, `a.`, `a)`, atau penomoran otomatis.
+- Soal tanpa pilihan dianggap essay. Poin kosong = 1.
+- Gambar di bawah pertanyaan ikut terbaca (satu per soal, jpg/png/webp maksimal 2MB) dan langsung disimpan di `uploads/`.
+- Rumus ditulis `$...$`. Rumus dari Equation Editor Word tidak terbaca.
+
+Response `200`:
+```json
+{
+  "message": "Success read 2 questions from Word file",
+  "questions": [{ "type": "pg", "text": "...", "optionA": "Bandung", ..., "correctAnswer": "B", "point": 2, "imgUrl": null }],
+  "skippedImages": 0
+}
+```
+Error `400`: `Please upload a Word file`, `Only .docx files are allowed`, `File size must be less than 5MB`, `Word file cannot be read`, `No questions found, please follow the template format`, `Maximum 100 questions per file`, `Exam already has attempts, questions cannot be changed`
+
+#### `POST /exams/:id/questions/import`
+Menyimpan banyak soal sekaligus (hasil pratinjau yang sudah dicek guru). Kalau satu soal salah, tidak ada yang disimpan. Body JSON maksimal 1MB:
+```json
+{ "questions": [{ "type": "pg", "text": "...", "optionA": "...", "optionB": "...", "optionC": "...", "optionD": "...", "optionE": "", "correctAnswer": "B", "point": 2, "imgUrl": "/uploads/1797...png" }] }
+```
+`imgUrl` hanya diterima kalau berasal dari pratinjau (file ada di `uploads/` dan belum dipakai soal lain), selain itu diabaikan.
+
+Response `201`: `{ "message": "Success import 2 questions", "totalImported": 2 }`
+
+Error `400`: `Questions are required`, `Maximum 100 questions per import`, `Question number 2: Correct answer option is empty`, `Exam already has attempts, questions cannot be changed`
 
 ---
 

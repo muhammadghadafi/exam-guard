@@ -19,6 +19,8 @@ app.use(cors({
 // cross-origin supaya gambar soal di /uploads bisa tampil di client
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }))
 app.use(express.urlencoded({ extended: true }))
+// simpan import soal dari Word berisi banyak soal sekaligus, jadi batasnya 1mb (route lain tetap 100kb)
+app.use('/exams/:id/questions/import', express.json({ limit: '1mb' }))
 app.use(express.json())
 
 // Express 5: req.body undefined kalau body kosong / bukan JSON, jadi dibuat {} supaya destructuring aman

@@ -9,7 +9,7 @@ Aplikasi ujian online (CBT) untuk SMA Keluarga Universal. Siswa mengerjakan ujia
 - **Anti-curang**: layar penuh, deteksi pindah tab / aplikasi, peringatan dan kunci otomatis, token ujian yang berganti tiap 15 menit, soal & pilihan diacak per siswa, hanya bisa diakses dari WiFi sekolah
 - **Jalan tanpa internet**: server dan client dijalankan di jaringan lokal sekolah, semua aset di-bundle
 - **Monitor realtime** untuk guru (socket.io) dan buka kunci siswa
-- **Soal lengkap**: pilihan ganda & essay, gambar, rumus matematika (KaTeX)
+- **Soal lengkap**: pilihan ganda & essay, gambar, rumus matematika (KaTeX), import soal dari Word dengan pratinjau sebelum disimpan
 - **Nilai otomatis** untuk pilihan ganda, penilaian essay manual, grafik & export Excel
 - **Import siswa dari Excel** + kartu login otomatis
 - **PWA**, mode gelap, responsif di HP dan desktop
@@ -18,7 +18,7 @@ Aplikasi ujian online (CBT) untuk SMA Keluarga Universal. Siswa mengerjakan ujia
 
 | Folder | Isi |
 |---|---|
-| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (153 test) |
+| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (164 test) |
 | [`client/`](client/README.md) | Web: React 19, Vite, Tailwind CSS v4, React Router, Recharts, KaTeX, PWA |
 | `PLAN.md` | Rencana dan checklist pengerjaan |
 

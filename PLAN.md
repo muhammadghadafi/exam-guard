@@ -47,6 +47,7 @@ Web tidak bisa mengendalikan HP siswa, jadi strateginya **deteksi + tindak** sec
 | GET | `/exams/:id/token` | ✅ | Admin, Guru pemilik |
 | GET/POST | `/exams/:id/questions` (+ gambar) | ✅ | Admin, Guru pemilik |
 | PUT/DELETE | `/questions/:id` | ✅ | Admin, Guru pemilik |
+| POST | `/exams/:id/questions/import/preview` (Word `.docx`), `/exams/:id/questions/import` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/monitor` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/results` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/results/export` | ✅ | Admin, Guru pemilik |
@@ -65,6 +66,7 @@ Socket (`socket.io`): guru join room `exam-<id>`, server emit `attempt:update` s
 ## Fitur opsional dipilih
 - [x] Anti-curang lengkap
 - [x] Import & export Excel (`exceljs`)
+- [x] Import soal dari Word `.docx` (`mammoth`): pratinjau dulu, lalu simpan semua sekaligus
 - [x] Monitor realtime (`socket.io`)
 - [x] Gambar di soal (`multer`, simpan lokal `uploads/`, maks 2MB, gambar saja)
 - [x] Testing jest + supertest
@@ -134,6 +136,7 @@ Semua aset (font, ikon, KaTeX) di-bundle, tanpa CDN, supaya jalan di WiFi ujian 
 | `/exams/:id` | `ExamDetail` (soal + token) | Admin, Guru |
 | `/exams/:id/token` | `TokenProjector` (layar penuh + hitung mundur) | Admin, Guru |
 | `/exams/:id/questions/add`, `/exams/:id/questions/:questionId/edit` | `AddQuestion`, `EditQuestion` | Admin, Guru |
+| `/exams/:id/questions/import` | `ImportQuestions` (upload Word + pratinjau) | Admin, Guru |
 | `/exams/:id/monitor` | `Monitor` (realtime socket, unlock) | Admin, Guru |
 | `/exams/:id/results` | `Results` (grafik, export Excel) | Admin, Guru |
 | `/attempts/:id` | `AttemptDetail` (jawaban + nilai essay) | Admin, Guru |
@@ -180,4 +183,5 @@ Tenang & terpercaya: teal tua + aksen amber, font Plus Jakarta Sans. Mode gelap 
 - [x] Guru: Monitor realtime, Results + grafik + export, AttemptDetail + nilai essay
 - [x] PWA, NotFound, judul tab, favicon, code splitting
 - [x] Lint, build, audit, cek keamanan client
+- [x] Import soal dari Word: halaman ImportQuestions + template-soal.docx
 - [ ] Tes di HP asli lewat WiFi
