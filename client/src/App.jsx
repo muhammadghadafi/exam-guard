@@ -17,6 +17,7 @@ const EditExam = lazy(() => import("./views/EditExam"));
 const ExamDetail = lazy(() => import("./views/ExamDetail"));
 const AddQuestion = lazy(() => import("./views/AddQuestion"));
 const EditQuestion = lazy(() => import("./views/EditQuestion"));
+const ImportQuestions = lazy(() => import("./views/ImportQuestions"));
 const TokenProjector = lazy(() => import("./views/TokenProjector"));
 const StudentExams = lazy(() => import("./views/StudentExams"));
 const ExamRoom = lazy(() => import("./views/ExamRoom"));
@@ -70,6 +71,7 @@ function App() {
                         <Route path="/exams/:id" element={<RoleRoute roles={["Admin", "Guru"]}><ExamDetail /></RoleRoute>} />
                         <Route path="/exams/:id/edit" element={<RoleRoute roles={["Admin", "Guru"]}><EditExam /></RoleRoute>} />
                         <Route path="/exams/:id/questions/add" element={<RoleRoute roles={["Admin", "Guru"]}><AddQuestion /></RoleRoute>} />
+                        <Route path="/exams/:id/questions/import" element={<RoleRoute roles={["Admin", "Guru"]}><ImportQuestions /></RoleRoute>} />
                         <Route path="/exams/:id/questions/:questionId/edit" element={<RoleRoute roles={["Admin", "Guru"]}><EditQuestion /></RoleRoute>} />
                         <Route path="/exams/:id/monitor" element={<RoleRoute roles={["Admin", "Guru"]}><Monitor /></RoleRoute>} />
                         <Route path="/exams/:id/results" element={<RoleRoute roles={["Admin", "Guru"]}><Results /></RoleRoute>} />

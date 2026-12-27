@@ -30,7 +30,7 @@ export default defineConfig({
             },
             workbox: {
                 // hanya file tampilan yang disimpan; data ujian (API) selalu diambil dari server
-                globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+                globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,docx}"],
                 navigateFallback: "/index.html"
             }
         })

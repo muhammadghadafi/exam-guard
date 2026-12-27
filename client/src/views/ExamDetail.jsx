@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, BarChart3, CalendarClock, Clock, FileQuestion, KeyRound, MonitorPlay, Pencil, Plus, RefreshCw, ShieldAlert, Shuffle, Trash2, Users } from "lucide-react";
+import { ArrowLeft, BarChart3, CalendarClock, Clock, FileQuestion, FileUp, KeyRound, MonitorPlay, Pencil, Plus, RefreshCw, ShieldAlert, Shuffle, Trash2, Users } from "lucide-react";
 import api from "../helpers/api";
 import baseUrl from "../constants/baseUrl";
 import { showNotification } from "../helpers/notification";
@@ -223,13 +223,22 @@ export default function ExamDetail() {
                     <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Soal</h2>
                     <p className="text-sm text-slate-500 dark:text-slate-400">{questions.length} soal · total {totalPoints} poin</p>
                 </div>
-                <Link
-                    to={`/exams/${id}/questions/add`}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-500"
-                >
-                    <Plus className="size-4" />
-                    Tambah Soal
-                </Link>
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                    <Link
+                        to={`/exams/${id}/questions/import`}
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary-700 ring-1 ring-primary-200 hover:bg-primary-50 dark:text-primary-300 dark:ring-primary-800 dark:hover:bg-primary-950"
+                    >
+                        <FileUp className="size-4" />
+                        Import Word
+                    </Link>
+                    <Link
+                        to={`/exams/${id}/questions/add`}
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-500"
+                    >
+                        <Plus className="size-4" />
+                        Tambah Soal
+                    </Link>
+                </div>
             </div>
 
             {questions.length === 0 ? (

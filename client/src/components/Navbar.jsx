@@ -54,10 +54,10 @@ export default function Navbar() {
                             <button
                                 type="button"
                                 onClick={handleLogout}
-                                className="inline-flex size-11 items-center justify-center rounded-xl text-slate-600 ring-1 ring-slate-200 transition hover:bg-red-50 hover:text-red-600"
-                                aria-label="Keluar"
+                                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:bg-red-50 hover:text-red-600"
                             >
                                 <LogOut className="size-5" />
+                                Keluar
                             </button>
                         </div>
                     </div>

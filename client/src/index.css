@@ -35,7 +35,8 @@
         /* teks tidak membesar sendiri saat HP dimiringkan */
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;
-        overflow-x: hidden;
+        /* clip (bukan hidden) supaya header sticky tetap menempel di Safari iPhone */
+        overflow-x: clip;
     }
 
     body {
