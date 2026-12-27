@@ -113,7 +113,9 @@ const parseWordQuestion = async (buffer) => {
                 questionNumbering = numbering
             }
 
-            if (numbering === questionNumbering) {
+            // setelah baris Kunci / Jenis, nomor otomatis berikutnya pasti soal baru
+            // (misalnya soal disalin dari dokumen lain sehingga daftar penomorannya berbeda)
+            if (numbering === questionNumbering || (current?.isClosed && numbering.isOrdered)) {
                 current = newQuestion(text)
                 questions.push(current)
                 lastNumber = questions.length
@@ -131,9 +133,9 @@ const parseWordQuestion = async (buffer) => {
                 current.isClosed = true
             }
         } else if (pointPattern.test(text)) {
+            // baris Poin boleh di mana saja (sebelum atau sesudah pilihan), jadi tidak menutup soal
             if (current) {
                 current.point = Number(text.match(pointPattern)[2]) || 1
-                current.isClosed = true
             }
         } else if (isNextNumber(text)) {
             // nomor diketik manual, harus urut supaya daftar pernyataan "1. 2." di dalam soal tidak ikut terpotong
@@ -150,7 +152,7 @@ const parseWordQuestion = async (buffer) => {
             current.totalOptions = Math.max(current.totalOptions, index + 1)
         } else if (current && !current.isClosed && text) {
             // baris lanjutan: masuk ke pertanyaan, atau ke pilihan terakhir kalau pilihan sudah mulai
-            // setelah baris Kunci / Jenis / Poin, teks lain diabaikan sampai soal berikutnya
+            // setelah baris Kunci / Jenis, teks lain diabaikan sampai soal berikutnya
             if (current.totalOptions === 0) {
                 current.text = current.text ? `${current.text}\n${text}` : text
             } else {

@@ -19,8 +19,8 @@ function getQuestionErrors(question) {
         errors.push("Pertanyaan masih kosong.");
     }
 
-    if (!(Number(question.point) >= 1)) {
-        errors.push("Poin minimal 1.");
+    if (!Number.isInteger(Number(question.point)) || Number(question.point) < 1) {
+        errors.push("Poin harus angka bulat, minimal 1.");
     }
 
     if (question.type === "pg") {
