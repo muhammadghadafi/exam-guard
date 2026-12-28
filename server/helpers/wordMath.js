@@ -189,7 +189,10 @@ const convertEquationArray = (node) => {
         // tanda & di sini memang untuk meluruskan baris
         .map((el) => convertChildren(el).replaceAll('\\&', '&').trim())
 
-    return `\\begin{aligned}${rows.join(' \\\\ ')}\\end{aligned}`
+    // sama seperti di Word: lurus di tanda &, kalau tidak ada tandanya rata tengah
+    const name = rows.some((row) => row.includes('&')) ? 'aligned' : 'gathered'
+
+    return `\\begin{${name}}${rows.join(' \\\\ ')}\\end{${name}}`
 }
 
 const converters = {

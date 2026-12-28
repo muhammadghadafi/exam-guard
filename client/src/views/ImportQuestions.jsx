@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ArrowLeft, CircleAlert, Download, FileText, ImageOff, RotateCcw, Save, Trash2, Upload, X } from "lucide-react";
+import { ArrowLeft, CircleAlert, Download, FileText, ImageOff, ImagePlus, LoaderCircle, RotateCcw, Save, Trash2, Upload, X } from "lucide-react";
 import api from "../helpers/api";
 import baseUrl from "../constants/baseUrl";
 import { showNotification } from "../helpers/notification";
@@ -8,6 +8,8 @@ import Button from "../components/Button";
 import MathText from "../components/MathText";
 
 const maxFileSize = 5 * 1024 * 1024;
+const maxImageSize = 2 * 1024 * 1024;
+const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 const optionKeys = ["A", "B", "C", "D", "E"];
 // Tulisan dari server untuk rumus Word versi lama yang tidak bisa dibaca
 const unreadableMath = "[rumus tidak terbaca]";
@@ -55,15 +57,16 @@ function getQuestionErrors(question) {
 // Catatan yang perlu dicek guru, tapi soalnya tetap bisa disimpan
 function getQuestionNotes(question) {
     const notes = [];
+    const hasImage = question.skippedImages > 0 || question.imgUrl;
 
-    if (question.skippedImages > 0) {
-        notes.push(question.type === "pg" && getEmptyOptions(question).length > 0
-            ? "Pilihannya berupa gambar? Isi dengan \"Gambar A\", \"Gambar B\", dan seterusnya. Setelah disimpan, pasang satu gambar berisi semua pilihannya lewat Edit soal."
-            : "Ada gambar, panah, atau garis di Word yang tidak ikut masuk. Cocokkan dengan Word-nya. Gambar bisa dipasang lewat Edit soal setelah disimpan, satu soal satu gambar.");
+    if (hasImage && question.type === "pg" && getEmptyOptions(question).length > 0) {
+        notes.push("Pilihannya berupa gambar? Isi dengan \"Gambar A\", \"Gambar B\", dan seterusnya, lalu pasang satu gambar berisi semua pilihannya.");
+    } else if (question.skippedImages > 0) {
+        notes.push("Ada gambar, panah, atau garis di Word yang tidak ikut masuk. Cocokkan dengan Word-nya, lalu pasang gambarnya. Satu soal satu gambar.");
     }
 
     if (question.imgUrl && question.isImageChanged) {
-        notes.push("Di Word, gambar ini dipotong atau diberi tulisan, jadi tampilannya di sini bisa beda. Cek lagi.");
+        notes.push("Di Word, gambar ini dipotong atau diberi tulisan, jadi tampilannya di sini bisa beda. Ganti gambarnya kalau perlu.");
     }
 
     return notes;
@@ -82,6 +85,7 @@ export default function ImportQuestions() {
     const totalErrors = questions.filter((question) => getQuestionErrors(question).length > 0).length;
     // Nomor soal yang gambarnya harus dipasang sendiri
     const imageNumbers = questions.flatMap((question, index) => question.skippedImages > 0 ? [index + 1] : []);
+    const isUploading = questions.some((question) => question.isUploading);
     const totalPoints = questions.reduce((total, question) => total + (Number(question.point) || 0), 0);
 
     // Memilih file, hanya .docx maksimal 5MB
@@ -147,6 +151,54 @@ export default function ImportQuestions() {
         });
     }
 
+    // Upload gambar untuk satu soal. Soal dicari lewat key karena nomornya bisa bergeser selama upload
+    async function handleImage(file, question) {
+        if (!file || question.isUploading) {
+            return;
+        }
+
+        if (!imageTypes.includes(file.type)) {
+            showNotification("Gambar harus jpg, png, atau webp.");
+            return;
+        }
+
+        if (file.size > maxImageSize) {
+            showNotification("Ukuran gambar maksimal 2MB.");
+            return;
+        }
+
+        function changeQuestion(changes) {
+            setQuestions((oldQuestions) => oldQuestions.map((el) => (el.key === question.key ? { ...el, ...changes } : el)));
+        }
+
+        try {
+            changeQuestion({ isUploading: true });
+
+            const formData = new FormData();
+            formData.append("image", file);
+
+            const { data } = await api.post(`/exams/${id}/questions/import/image`, formData);
+
+            // Catatan gambar dari Word ikut hilang karena sudah dipasang guru
+            changeQuestion({ imgUrl: data.imgUrl, skippedImages: 0, isImageChanged: false });
+        } catch (error) {
+            showNotification(error.response?.data?.message || "Gagal mengupload gambar.");
+        } finally {
+            changeQuestion({ isUploading: false });
+        }
+    }
+
+    // Tempel gambar (Ctrl + V), misalnya potongan layar dari grafik di Word
+    function handlePaste(e, question) {
+        const image = [...e.clipboardData.files].find((file) => file.type.startsWith("image/"));
+
+        // Kalau ada teksnya (misalnya salinan dari Excel), tetap ditempel sebagai teks
+        if (image && !e.clipboardData.getData("text/plain")) {
+            e.preventDefault();
+            handleImage(image, question);
+        }
+    }
+
     // Menghapus soal dari pratinjau
     function handleDelete(index) {
         setQuestions((oldQuestions) => oldQuestions.filter((question, questionIndex) => questionIndex !== index));
@@ -161,7 +213,7 @@ export default function ImportQuestions() {
 
     // Menyimpan semua soal sekaligus
     async function handleSave() {
-        if (saving) {
+        if (saving || isUploading) {
             return;
         }
 
@@ -320,7 +372,10 @@ export default function ImportQuestions() {
                         {imageNumbers.length > 0 && (
                             <div className="mb-4 flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900/60">
                                 <ImageOff className="size-5 shrink-0" />
-                                <p>Di soal nomor <b>{imageNumbers.join(", ")}</b> ada gambar, panah, atau garis dari Word yang tidak ikut masuk. Catat nomornya, lalu pasang gambarnya lewat Edit soal setelah disimpan.</p>
+                                <div>
+                                    <p>Di soal nomor <b>{imageNumbers.join(", ")}</b> ada gambar, panah, atau garis dari Word yang tidak ikut masuk. Cocokkan dengan Word-nya, lalu klik <b>Pasang gambar</b> di soalnya.</p>
+                                    <p className="mt-1 hidden sm:block">Di laptop Windows bisa juga dari potongan layar: tekan <b>Win + Shift + S</b>, klik kotak soalnya, lalu <b>Ctrl + V</b>.</p>
+                                </div>
                             </div>
                         )}
 
@@ -348,6 +403,7 @@ export default function ImportQuestions() {
                                 return (
                                     <li
                                         key={question.key}
+                                        onPaste={(e) => handlePaste(e, question)}
                                         className={`rounded-2xl bg-white p-4 ring-1 sm:p-5 dark:bg-slate-900 ${errors.length > 0
                                             ? "ring-2 ring-red-400 dark:ring-red-700"
                                             : "ring-slate-200 dark:ring-slate-800"}`}
@@ -409,18 +465,38 @@ export default function ImportQuestions() {
 
                                         {/* Gambar */}
                                         {question.imgUrl && (
-                                            <div className="relative mt-3 inline-block">
-                                                <img src={`${baseUrl}${question.imgUrl}`} alt={`Gambar soal nomor ${index + 1}`} loading="lazy" className="max-h-48 min-h-24 min-w-24 rounded-xl bg-slate-50 object-contain ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700" />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleQuestion(index, null, "imgUrl")}
-                                                    className="absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-lg bg-slate-900/70 text-white hover:bg-slate-900"
-                                                    aria-label={`Hapus gambar soal nomor ${index + 1}`}
-                                                >
-                                                    <X className="size-4" />
-                                                </button>
+                                            <div>
+                                                <div className="relative mt-3 inline-block">
+                                                    <img src={`${baseUrl}${question.imgUrl}`} alt={`Gambar soal nomor ${index + 1}`} loading="lazy" className="max-h-48 min-h-24 min-w-24 rounded-xl bg-slate-50 object-contain ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700" />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleQuestion(index, null, "imgUrl")}
+                                                        className="absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-lg bg-slate-900/70 text-white hover:bg-slate-900"
+                                                        aria-label={`Hapus gambar soal nomor ${index + 1}`}
+                                                    >
+                                                        <X className="size-4" />
+                                                    </button>
+                                                </div>
                                             </div>
                                         )}
+                                        <label className={`mt-2 inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold ring-1 transition focus-within:ring-2 focus-within:ring-primary-500 ${question.isUploading
+                                            ? "cursor-wait text-slate-500 ring-slate-200 dark:text-slate-400 dark:ring-slate-800"
+                                            : "cursor-pointer text-slate-700 ring-slate-300 hover:bg-slate-50 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800"}`}
+                                        >
+                                            {question.isUploading ? <LoaderCircle className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
+                                            {question.isUploading ? "Mengupload gambar..." : question.imgUrl ? "Ganti gambar" : "Pasang gambar"}
+                                            <span className="sr-only">soal nomor {index + 1}</span>
+                                            <input
+                                                type="file"
+                                                accept={imageTypes.join(",")}
+                                                disabled={question.isUploading}
+                                                onChange={(e) => {
+                                                    handleImage(e.target.files[0], question);
+                                                    e.target.value = "";
+                                                }}
+                                                className="sr-only"
+                                            />
+                                        </label>
 
                                         {/* Pilihan jawaban */}
                                         {question.type === "pg" && (
@@ -502,11 +578,11 @@ export default function ImportQuestions() {
                                     Batal
                                 </Link>
                                 <Button
-                                    buttonName={saving ? "Menyimpan..." : `Simpan ${questions.length} soal`}
+                                    buttonName={saving ? "Menyimpan..." : isUploading ? "Menunggu gambar..." : `Simpan ${questions.length} soal`}
                                     type="button"
                                     icon={Save}
                                     loading={saving}
-                                    disabled={totalErrors > 0}
+                                    disabled={totalErrors > 0 || isUploading}
                                     onClick={handleSave}
                                 />
                             </div>

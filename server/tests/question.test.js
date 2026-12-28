@@ -296,6 +296,61 @@ describe('POST /exams/:id/questions/import/preview', () => {
     })
 })
 
+describe('POST /exams/:id/questions/import/image', () => {
+    const uploadTo = (id, token = guruToken) => request(app).post(`/exams/${id}/questions/import/image`).set('Authorization', token)
+
+    test('upload image → 201, image is saved with the imported question', async () => {
+        const response = await uploadTo(examId).attach('image', imageBuffer, imageOptions)
+
+        expect(response.status).toBe(201)
+        expect(imageExists(response.body.imgUrl)).toBe(true)
+
+        await request(app).post(`/exams/${examId}/questions/import`).set('Authorization', guruToken).send({
+            questions: [{ type: 'essay', text: 'Perhatikan grafik berikut!', point: 5, imgUrl: response.body.imgUrl }]
+        })
+        const { body } = await request(app).get(`/exams/${examId}/questions`).set('Authorization', guruToken)
+        const question = body.questions.at(-1)
+
+        expect(question).toMatchObject({ text: 'Perhatikan grafik berikut!', imgUrl: response.body.imgUrl })
+
+        await request(app).delete(`/questions/${question.id}`).set('Authorization', guruToken)
+    })
+
+    test('without image, not an image, or larger than 2MB → 400', async () => {
+        const filesBefore = fs.readdirSync('uploads').length
+        const empty = await uploadTo(examId)
+        const notImage = await uploadTo(examId).attach('image', Buffer.from('<script>alert(1)</script>'), { filename: 'evil.html', contentType: 'text/html' })
+        const tooLarge = await uploadTo(examId).attach('image', Buffer.alloc(3 * 1024 * 1024), imageOptions)
+
+        expect([empty.status, notImage.status, tooLarge.status]).toEqual([400, 400, 400])
+        expect(empty.body.message).toBe('Please upload an image')
+        expect(notImage.body.message).toBe('Only jpg, png, or webp images are allowed')
+        expect(tooLarge.body.message).toBe('File size must be less than 2MB')
+        expect(fs.readdirSync('uploads').length).toBe(filesBefore)
+    })
+
+    test('after a student started → 400 and uploaded image removed', async () => {
+        const attempt = await Attempt.create({ examId, studentId: userIds.dimas, startedAt: new Date() })
+        const filesBefore = fs.readdirSync('uploads').length
+        const response = await uploadTo(examId).attach('image', imageBuffer, imageOptions)
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Exam already has attempts, questions cannot be changed')
+        expect(fs.readdirSync('uploads').length).toBe(filesBefore)
+
+        await attempt.destroy()
+    })
+
+    test('other guru or siswa → 403, nothing uploaded', async () => {
+        const filesBefore = fs.readdirSync('uploads').length
+        const otherGuru = await uploadTo(examId, otherGuruToken).attach('image', imageBuffer, imageOptions)
+        const siswa = await uploadTo(examId, siswaToken).attach('image', imageBuffer, imageOptions)
+
+        expect([otherGuru.status, siswa.status]).toEqual([403, 403])
+        expect(fs.readdirSync('uploads').length).toBe(filesBefore)
+    })
+})
+
 describe('POST /exams/:id/questions/import', () => {
     const essayBody = { type: 'essay', text: 'Jelaskan hukum Newton 1!', point: 5 }
 

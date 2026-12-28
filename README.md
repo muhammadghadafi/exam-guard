@@ -18,7 +18,7 @@ Aplikasi ujian online (CBT) untuk SMA Keluarga Universal. Siswa mengerjakan ujia
 
 | Folder | Isi |
 |---|---|
-| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (258 test) |
+| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (263 test) |
 | [`client/`](client/README.md) | Web: React 19, Vite, Tailwind CSS v4, React Router, Recharts, KaTeX, PWA |
 | `PLAN.md` | Rencana dan checklist pengerjaan |
 

@@ -10,7 +10,7 @@ const imageExtensions = {
     'image/webp': 'webp'
 }
 
-// alamat gambar hasil pratinjau import, hanya file di folder uploads yang namanya dibuat server
+// alamat gambar dari pratinjau import, hanya file di folder uploads yang namanya dibuat server
 const uploadedImagePattern = /^\/uploads\/\d+-[a-f0-9]{12}\.(jpg|png|webp)$/
 
 // hapus file gambar di folder uploads (dipakai saat gagal simpan / ganti gambar / hapus soal)
@@ -198,6 +198,29 @@ class QuestionController {
         }
     }
 
+    // gambar yang dipasang guru di pratinjau, misalnya grafik yang tidak terbaca dari Word
+    static async uploadImportImage(req, res, next) {
+        const imgUrl = req.file ? `/uploads/${req.file.filename}` : null
+
+        try {
+            const { id } = req.params
+
+            if (!imgUrl) {
+                throw { name: "BadRequest", message: 'Please upload an image' }
+            }
+
+            await checkNoAttempts(id)
+
+            res.status(201).json({
+                message: 'Success upload image',
+                imgUrl
+            })
+        } catch (err) {
+            removeImage(imgUrl)
+            next(err)
+        }
+    }
+
     // simpan semua soal hasil import sekaligus, kalau satu gagal semua batal
     static async importQuestion(req, res, next) {
         try {
@@ -222,7 +245,7 @@ class QuestionController {
                     const { type, text, optionA, optionB, optionC, optionD, optionE, correctAnswer, point, imgUrl } = questions[i] || {}
                     const isEssay = type === 'essay'
 
-                    // gambar hanya boleh dari hasil pratinjau: filenya ada dan belum dipakai soal lain
+                    // gambar hanya boleh dari pratinjau (dibaca dari Word atau dipasang guru): filenya ada dan belum dipakai soal lain
                     let isValidImage = typeof imgUrl === 'string' && uploadedImagePattern.test(imgUrl) && !usedImages.includes(imgUrl) && fs.existsSync(path.join(__dirname, '..', imgUrl))
 
                     if (isValidImage && await Question.count({ where: { imgUrl }, transaction }) > 0) {

@@ -47,7 +47,7 @@ Web tidak bisa mengendalikan HP siswa, jadi strateginya **deteksi + tindak** sec
 | GET | `/exams/:id/token` | ✅ | Admin, Guru pemilik |
 | GET/POST | `/exams/:id/questions` (+ gambar) | ✅ | Admin, Guru pemilik |
 | PUT/DELETE | `/questions/:id` | ✅ | Admin, Guru pemilik |
-| POST | `/exams/:id/questions/import/preview` (Word `.docx`), `/exams/:id/questions/import` | ✅ | Admin, Guru pemilik |
+| POST | `/exams/:id/questions/import/preview` (Word `.docx`), `/exams/:id/questions/import/image` (gambar di pratinjau), `/exams/:id/questions/import` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/monitor` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/results` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/results/export` | ✅ | Admin, Guru pemilik |

@@ -17,6 +17,7 @@ router.get('/:id/token', examOwner, ExamController.readExamToken)
 router.get('/:id/questions', examOwner, QuestionController.readQuestion)
 router.post('/:id/questions', examOwner, uploadImage.single('image'), QuestionController.createQuestion)
 router.post('/:id/questions/import/preview', examOwner, uploadWord.single('document'), QuestionController.previewImportQuestion)
+router.post('/:id/questions/import/image', examOwner, uploadImage.single('image'), QuestionController.uploadImportImage)
 router.post('/:id/questions/import', examOwner, QuestionController.importQuestion)
 
 router.get('/:id/monitor', examOwner, AttemptController.readMonitor)

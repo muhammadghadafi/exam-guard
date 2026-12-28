@@ -158,7 +158,7 @@ npm run migrateTest   # sekali saja / setiap ada migration baru
 npm test
 ```
 
-Hasil saat ini: 8 file test, 258 test lolos.
+Hasil saat ini: 8 file test, 263 test lolos.
 
 ## Panduan jaringan ujian (untuk admin IT)
 
@@ -445,12 +445,19 @@ Response `200`:
 ```
 Error `400`: `Please upload a Word file`, `Only .docx files are allowed`, `File size must be less than 5MB`, `Word file cannot be read`, `Word file is too long, maximum 100 questions per file`, `No questions found, please follow the template format`, `Maximum 100 questions per file`, `Exam already has attempts, questions cannot be changed`
 
+#### `POST /exams/:id/questions/import/image`
+Upload gambar untuk soal di pratinjau, misalnya grafik yang tidak terbaca dari Word. `multipart/form-data`, field `image`: jpg/png/webp, maksimal 2MB. `imgUrl` dari sini dikirim lagi saat menyimpan soal.
+
+Response `201`: `{ "message": "Success upload image", "imgUrl": "/uploads/1797...png" }`
+
+Error `400`: `Please upload an image`, `Only jpg, png, or webp images are allowed`, `File size must be less than 2MB`, `Exam already has attempts, questions cannot be changed`
+
 #### `POST /exams/:id/questions/import`
 Menyimpan banyak soal sekaligus (hasil pratinjau yang sudah dicek guru). Kalau satu soal salah, tidak ada yang disimpan. Body JSON maksimal 1MB:
 ```json
 { "questions": [{ "type": "pg", "text": "...", "optionA": "...", "optionB": "...", "optionC": "...", "optionD": "...", "optionE": "", "correctAnswer": "B", "point": 2, "imgUrl": "/uploads/1797...png" }] }
 ```
-`imgUrl` hanya diterima kalau berasal dari pratinjau (file ada di `uploads/` dan belum dipakai soal lain), selain itu diabaikan.
+`imgUrl` hanya diterima kalau berasal dari pratinjau atau upload gambar di atas (file ada di `uploads/` dan belum dipakai soal lain), selain itu diabaikan.
 
 Response `201`: `{ "message": "Success import 2 questions", "totalImported": 2 }`
 

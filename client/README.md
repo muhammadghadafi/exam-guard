@@ -16,7 +16,7 @@ API dan dokumentasi endpoint ada di [server/README.md](../server/README.md).
 **Guru**
 - Buat ujian: jadwal, durasi, kelas peserta, batas pelanggaran, acak soal & pilihan
 - Soal pilihan ganda / essay, gambar, rumus dengan pratinjau langsung
-- Import soal dari naskah Word (.docx): soal, kunci jawaban, gambar, tabel, dan rumus terbaca otomatis, dicek dan diedit dulu sebelum disimpan
+- Import soal dari naskah Word (.docx): soal, kunci jawaban, gambar, tabel, dan rumus terbaca otomatis, dicek dan diedit dulu sebelum disimpan, gambar yang kurang bisa langsung dipasang atau ditempel
 - Token ujian + mode proyektor dengan hitung mundur
 - Monitor realtime (socket): status tiap siswa, jumlah pelanggaran, buka kunci
 - Hasil: statistik, grafik sebaran nilai, export Excel, penilaian essay
