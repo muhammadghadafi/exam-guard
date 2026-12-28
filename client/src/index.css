@@ -43,3 +43,9 @@
         @apply bg-slate-50 font-sans text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100;
     }
 }
+
+/* kata di dalam rumus (misalnya yang bergaris bawah) memakai huruf dan ukuran yang sama dengan soalnya */
+.katex .text {
+    font-family: var(--font-sans);
+    font-size: 0.83em;
+}

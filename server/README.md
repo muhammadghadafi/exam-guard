@@ -11,7 +11,7 @@ REST API untuk aplikasi ujian online (CBT) SMA Keluarga Universal yang dikerjaka
 
 ## Tech stack
 
-Node.js, Express 5, Sequelize, PostgreSQL, JWT, bcryptjs, socket.io, multer, exceljs, mammoth (baca Word), helmet, express-rate-limit, Jest + Supertest
+Node.js, Express 5, Sequelize, PostgreSQL, JWT, bcryptjs, socket.io, multer, exceljs, jszip + @xmldom/xmldom (baca Word), helmet, express-rate-limit, Jest + Supertest
 
 ## Role
 
@@ -158,7 +158,7 @@ npm run migrateTest   # sekali saja / setiap ada migration baru
 npm test
 ```
 
-Hasil saat ini: 7 file test, 164 test lolos.
+Hasil saat ini: 8 file test, 258 test lolos.
 
 ## Panduan jaringan ujian (untuk admin IT)
 
@@ -410,7 +410,7 @@ Response `200`. Gambar soal ikut dihapus.
 #### `POST /exams/:id/questions/import/preview`
 Membaca soal dari file Word, **belum disimpan** ke database. `multipart/form-data`, field `document`: file `.docx` maksimal 5MB, maksimal 100 soal.
 
-Format di Word (contoh lengkap di `client/public/template-soal.docx`):
+Naskah ujian biasa bisa langsung dibaca, tidak harus memakai template. Bentuk paling sederhananya (contoh lengkap di `client/public/template-soal.docx`):
 ```
 1. Ibu kota Indonesia adalah ...
 A. Bandung
@@ -424,20 +424,26 @@ Poin: 2
 Jenis: Essay
 Poin: 10
 ```
-- Nomor soal boleh diketik manual (harus urut) atau penomoran otomatis Word. Pilihan boleh `A.`, `a.`, `a)`, atau penomoran otomatis.
-- Soal tanpa pilihan dianggap essay. Poin kosong = 1.
-- Gambar di bawah pertanyaan ikut terbaca (satu per soal, jpg/png/webp maksimal 2MB) dan langsung disimpan di `uploads/`.
-- Rumus ditulis `$...$`. Rumus dari Equation Editor Word tidak terbaca.
+- **Nomor dan pilihan** boleh diketik manual atau penomoran otomatis Word. Pilihan boleh `A.`, `a)`, `(A)`, sebaris, dua kolom, atau di dalam tabel.
+- **Kunci jawaban**: `Kunci: B` di bawah soal, daftar `KUNCI JAWABAN` di akhir (baris atau tabel), atau pilihan yang ditebalkan, diberi warna, atau diberi bintang. Kalau tidak jelas, kunci dikosongkan supaya diisi guru.
+- **Bagian ujian** seperti `A. PILIHAN GANDA` dan `B. ESSAY` dikenali. Soal tanpa pilihan dianggap essay. Poin kosong = 1.
+- **Teks atau gambar** "untuk menjawab soal nomor 5-7" disalin ke tiap soal itu, karena urutan soal bisa diacak.
+- **Rumus** Word (Equation) diubah menjadi LaTeX `$...$`. Rumus MathType dan Equation versi lama ditulis `[rumus tidak terbaca]`.
+- **Gambar**: satu per soal (jpg/png/webp maksimal 2MB), langsung disimpan di `uploads/`. Yang tidak bisa dipakai dihitung di `skippedImages`, termasuk grafik, panah, atau tanda akar yang digambar langsung di Word. `isImageChanged` bernilai `true` kalau di Word gambarnya dipotong atau diberi tulisan.
+- `skippedLines` berisi baris yang tidak dijadikan soal (judul, petunjuk, pembahasan), untuk dicek kalau ada soal yang kurang.
+
+Pembacanya ada di `helpers/`: `wordReader.js` membaca isi file menjadi baris teks, `wordMath.js` mengubah rumus, `wordQuestion.js` menyusun baris menjadi soal.
 
 Response `200`:
 ```json
 {
   "message": "Success read 2 questions from Word file",
-  "questions": [{ "type": "pg", "text": "...", "optionA": "Bandung", ..., "correctAnswer": "B", "point": 2, "imgUrl": null }],
-  "skippedImages": 0
+  "questions": [{ "type": "pg", "text": "...", "optionA": "Bandung", ..., "correctAnswer": "B", "point": 2, "imgUrl": null, "isImageChanged": false, "skippedImages": 0 }],
+  "skippedImages": 0,
+  "skippedLines": ["ULANGAN HARIAN"]
 }
 ```
-Error `400`: `Please upload a Word file`, `Only .docx files are allowed`, `File size must be less than 5MB`, `Word file cannot be read`, `No questions found, please follow the template format`, `Maximum 100 questions per file`, `Exam already has attempts, questions cannot be changed`
+Error `400`: `Please upload a Word file`, `Only .docx files are allowed`, `File size must be less than 5MB`, `Word file cannot be read`, `Word file is too long, maximum 100 questions per file`, `No questions found, please follow the template format`, `Maximum 100 questions per file`, `Exam already has attempts, questions cannot be changed`
 
 #### `POST /exams/:id/questions/import`
 Menyimpan banyak soal sekaligus (hasil pratinjau yang sudah dicek guru). Kalau satu soal salah, tidak ada yang disimpan. Body JSON maksimal 1MB:

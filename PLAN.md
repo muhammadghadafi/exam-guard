@@ -66,7 +66,7 @@ Socket (`socket.io`): guru join room `exam-<id>`, server emit `attempt:update` s
 ## Fitur opsional dipilih
 - [x] Anti-curang lengkap
 - [x] Import & export Excel (`exceljs`)
-- [x] Import soal dari Word `.docx` (`mammoth`): pratinjau dulu, lalu simpan semua sekaligus
+- [x] Import soal dari Word `.docx` (`jszip` + `@xmldom/xmldom`): naskah ujian biasa terbaca tanpa harus ikut template, pratinjau dulu, lalu simpan semua sekaligus
 - [x] Monitor realtime (`socket.io`)
 - [x] Gambar di soal (`multer`, simpan lokal `uploads/`, maks 2MB, gambar saja)
 - [x] Testing jest + supertest

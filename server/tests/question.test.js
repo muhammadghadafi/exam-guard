@@ -1,6 +1,7 @@
 process.env.NODE_ENV = 'test'
 
 const fs = require('fs')
+const JSZip = require('jszip')
 const request = require('supertest')
 const app = require('../app')
 const { sequelize, Attempt } = require('../models')
@@ -246,10 +247,14 @@ describe('POST /exams/:id/questions/import/preview', () => {
         expect(response.status).toBe(200)
         expect(response.body.questions).toHaveLength(4)
         expect(response.body.questions[0]).toMatchObject({ type: 'pg', text: 'Hasil dari 2 + 3 adalah ...', optionB: '5', correctAnswer: 'B', point: 3 })
+        expect(response.body.questions[0]).toMatchObject({ skippedImages: 0, isImageChanged: false })
+        expect(response.body.questions[0].image).toBeUndefined()
         expect(imageExists(response.body.questions[0].imgUrl)).toBe(true)
         expect(response.body.questions[1]).toMatchObject({ text: 'Perhatikan data berikut.\nNilai rata-rata dari 4, 6, 8 adalah ...', optionE: '9', imgUrl: null })
         expect(response.body.questions[2]).toMatchObject({ type: 'essay', point: 5 })
         expect(response.body.questions[3]).toMatchObject({ type: 'essay', optionA: '' })
+        expect(response.body.skippedImages).toBe(0)
+        expect(response.body.skippedLines).toContain('Ulangan Harian Matematika Kelas X')
         expect(after.body.questions).toHaveLength(before.body.questions.length)
     })
 
@@ -272,6 +277,16 @@ describe('POST /exams/:id/questions/import/preview', () => {
 
         expect(response.status).toBe(400)
         expect(response.body.message).toBe('Word file cannot be read')
+    })
+
+    test('too long .docx file → 400', async () => {
+        const longFile = await new JSZip()
+            .file('word/document.xml', `<w:document xmlns:w="w"><w:body>${'<w:p/>'.repeat(6000)}</w:body></w:document>`)
+            .generateAsync({ type: 'nodebuffer' })
+        const response = await request(app).post(`/exams/${examId}/questions/import/preview`).set('Authorization', guruToken).attach('document', longFile, wordOptions)
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Word file is too long, maximum 100 questions per file')
     })
 
     test('other guru exam → 403', async () => {

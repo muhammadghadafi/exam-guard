@@ -158,8 +158,9 @@ class QuestionController {
 
             try {
                 parsed = await parseWordQuestion(req.file.buffer)
-            } catch {
-                throw { name: "BadRequest", message: 'Word file cannot be read' }
+            } catch (err) {
+                // file terlalu panjang sudah punya pesan sendiri, selain itu berarti filenya rusak
+                throw err.name === 'BadRequest' ? err : { name: "BadRequest", message: 'Word file cannot be read' }
             }
 
             if (parsed.questions.length === 0) {
@@ -189,7 +190,8 @@ class QuestionController {
             res.status(200).json({
                 message: `Success read ${questions.length} questions from Word file`,
                 questions,
-                skippedImages: parsed.skippedImages
+                skippedImages: parsed.skippedImages,
+                skippedLines: parsed.skippedLines
             })
         } catch (err) {
             next(err)

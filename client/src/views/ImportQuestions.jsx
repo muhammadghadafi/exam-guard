@@ -9,11 +9,19 @@ import MathText from "../components/MathText";
 
 const maxFileSize = 5 * 1024 * 1024;
 const optionKeys = ["A", "B", "C", "D", "E"];
+// Tulisan dari server untuk rumus Word versi lama yang tidak bisa dibaca
+const unreadableMath = "[rumus tidak terbaca]";
 const inputClass = "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:ring-primary-900";
+
+// Pilihan A sampai D yang masih kosong
+function getEmptyOptions(question) {
+    return ["A", "B", "C", "D"].filter((key) => !question[`option${key}`].trim());
+}
 
 // Mengecek soal yang belum lengkap, hasilnya daftar pesan
 function getQuestionErrors(question) {
     const errors = [];
+    const optionTexts = question.type === "pg" ? optionKeys.map((key) => question[`option${key}`]) : [];
 
     if (!question.text.trim()) {
         errors.push("Pertanyaan masih kosong.");
@@ -23,8 +31,12 @@ function getQuestionErrors(question) {
         errors.push("Poin harus angka bulat, minimal 1.");
     }
 
+    if ([question.text, ...optionTexts].some((text) => text.includes(unreadableMath))) {
+        errors.push(`Ganti tulisan ${unreadableMath} dengan rumusnya, diketik di antara tanda $. Contoh: $\\frac{1}{2}$`);
+    }
+
     if (question.type === "pg") {
-        const emptyOptions = ["A", "B", "C", "D"].filter((key) => !question[`option${key}`].trim());
+        const emptyOptions = getEmptyOptions(question);
 
         if (emptyOptions.length > 0) {
             errors.push(`Pilihan ${emptyOptions.join(", ")} masih kosong.`);
@@ -40,6 +52,23 @@ function getQuestionErrors(question) {
     return errors;
 }
 
+// Catatan yang perlu dicek guru, tapi soalnya tetap bisa disimpan
+function getQuestionNotes(question) {
+    const notes = [];
+
+    if (question.skippedImages > 0) {
+        notes.push(question.type === "pg" && getEmptyOptions(question).length > 0
+            ? "Pilihannya berupa gambar? Isi dengan \"Gambar A\", \"Gambar B\", dan seterusnya. Setelah disimpan, pasang satu gambar berisi semua pilihannya lewat Edit soal."
+            : "Ada gambar, panah, atau garis di Word yang tidak ikut masuk. Cocokkan dengan Word-nya. Gambar bisa dipasang lewat Edit soal setelah disimpan, satu soal satu gambar.");
+    }
+
+    if (question.imgUrl && question.isImageChanged) {
+        notes.push("Di Word, gambar ini dipotong atau diberi tulisan, jadi tampilannya di sini bisa beda. Cek lagi.");
+    }
+
+    return notes;
+}
+
 export default function ImportQuestions() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -48,9 +77,11 @@ export default function ImportQuestions() {
     const [reading, setReading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [questions, setQuestions] = useState([]);
-    const [skippedImages, setSkippedImages] = useState(0);
+    const [skippedLines, setSkippedLines] = useState([]);
 
     const totalErrors = questions.filter((question) => getQuestionErrors(question).length > 0).length;
+    // Nomor soal yang gambarnya harus dipasang sendiri
+    const imageNumbers = questions.flatMap((question, index) => question.skippedImages > 0 ? [index + 1] : []);
     const totalPoints = questions.reduce((total, question) => total + (Number(question.point) || 0), 0);
 
     // Memilih file, hanya .docx maksimal 5MB
@@ -91,7 +122,7 @@ export default function ImportQuestions() {
 
             // key dipakai React untuk daftar, tidak dikirim ke server
             setQuestions(data.questions.map((question, index) => ({ ...question, key: `${Date.now()}-${index}` })));
-            setSkippedImages(data.skippedImages);
+            setSkippedLines(data.skippedLines);
             window.scrollTo({ top: 0, behavior: "smooth" });
         } catch (error) {
             showNotification(error.response?.data?.message || "Gagal membaca file Word.");
@@ -124,7 +155,7 @@ export default function ImportQuestions() {
     // Kembali ke langkah upload
     function handleReset() {
         setQuestions([]);
-        setSkippedImages(0);
+        setSkippedLines([]);
         setFile(null);
     }
 
@@ -177,7 +208,7 @@ export default function ImportQuestions() {
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Import Soal dari Word</h1>
                 <p className="mt-1 mb-6 text-sm text-slate-500 dark:text-slate-400">
                     {questions.length === 0
-                        ? "Tulis soal di Word dengan format template, upload, cek hasilnya, lalu simpan."
+                        ? "Upload naskah soal dari Word, cek hasil bacanya, lalu simpan."
                         : "Cek soal hasil baca. Semua bisa diubah atau dihapus sebelum disimpan."}
                 </p>
 
@@ -187,9 +218,9 @@ export default function ImportQuestions() {
                         <section className="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-slate-200 sm:flex-row sm:items-center dark:bg-slate-900 dark:ring-slate-800">
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-700 text-sm font-bold text-white">1</span>
                             <div className="flex-1">
-                                <h2 className="font-semibold text-slate-800 dark:text-slate-100">Unduh template</h2>
+                                <h2 className="font-semibold text-slate-800 dark:text-slate-100">Siapkan naskah soal</h2>
                                 <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                                    Nomor soal 1. 2. 3., pilihan A. sampai E., lalu baris <b>Kunci: B</b>. Essay cukup tambah <b>Jenis: Essay</b>. Gambar tinggal ditempel di bawah pertanyaan.
+                                    Naskah ujian yang sudah ada bisa langsung dipakai, termasuk gambar, tabel, dan rumusnya. Supaya kunci jawaban ikut terbaca, tulis <b>Kunci: B</b> di bawah soal atau buat daftar <b>KUNCI JAWABAN</b> di akhir. Kalau baru mau menulis, pakai template.
                                 </p>
                             </div>
                             <a
@@ -286,17 +317,33 @@ export default function ImportQuestions() {
                             </div>
                         )}
 
-                        {skippedImages > 0 && (
+                        {imageNumbers.length > 0 && (
                             <div className="mb-4 flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900/60">
                                 <ImageOff className="size-5 shrink-0" />
-                                <p>{skippedImages} gambar dilewati (lebih dari satu gambar per soal, bukan jpg/png/webp, atau lebih dari 2MB). Tambahkan lewat edit soal setelah disimpan.</p>
+                                <p>Di soal nomor <b>{imageNumbers.join(", ")}</b> ada gambar, panah, atau garis dari Word yang tidak ikut masuk. Catat nomornya, lalu pasang gambarnya lewat Edit soal setelah disimpan.</p>
                             </div>
+                        )}
+
+                        {/* Baris Word yang tidak dipakai */}
+                        {skippedLines.length > 0 && (
+                            <details className="mb-4 rounded-2xl bg-white p-4 text-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+                                <summary className="cursor-pointer font-medium text-slate-700 dark:text-slate-200">
+                                    {skippedLines.length} baris di Word tidak dijadikan soal
+                                </summary>
+                                <p className="mt-2 text-slate-500 dark:text-slate-400">Biasanya judul, petunjuk, atau pembahasan. Cek di sini kalau ada soal yang kurang.</p>
+                                <ul className="mt-3 max-h-72 space-y-1.5 overflow-y-auto border-l-2 border-slate-200 pl-3 text-slate-700 dark:border-slate-700 dark:text-slate-300">
+                                    {skippedLines.map((line, index) => (
+                                        <li key={index}><MathText text={line} /></li>
+                                    ))}
+                                </ul>
+                            </details>
                         )}
 
                         {/* Daftar soal */}
                         <ol className="space-y-4">
                             {questions.map((question, index) => {
                                 const errors = getQuestionErrors(question);
+                                const notes = getQuestionNotes(question);
 
                                 return (
                                     <li
@@ -345,14 +392,14 @@ export default function ImportQuestions() {
                                             </button>
                                         </div>
 
-                                        {/* Pertanyaan */}
+                                        {/* Pertanyaan, kotaknya ikut tinggi isi supaya guru bisa langsung cek semuanya */}
                                         <label htmlFor={`text-${question.key}`} className="sr-only">Pertanyaan nomor {index + 1}</label>
                                         <textarea
                                             id={`text-${question.key}`}
                                             rows="3"
                                             value={question.text}
                                             onChange={(e) => handleQuestion(index, e.target.value, "text")}
-                                            className={inputClass}
+                                            className={`${inputClass} block field-sizing-content max-h-96 min-h-20`}
                                         />
                                         {question.text.includes("$") && (
                                             <div className="mt-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 dark:bg-slate-800/60 dark:text-slate-100">
@@ -380,28 +427,37 @@ export default function ImportQuestions() {
                                             <div className="mt-3 space-y-2">
                                                 {optionKeys.map((key) => {
                                                     const isCorrect = question.correctAnswer === key;
+                                                    const optionText = question[`option${key}`];
 
                                                     return (
-                                                        <div key={key} className="flex items-center gap-2">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleQuestion(index, key, "correctAnswer")}
-                                                                aria-pressed={isCorrect}
-                                                                aria-label={`Jadikan ${key} kunci jawaban soal nomor ${index + 1}`}
-                                                                className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold ring-1 transition ${isCorrect
-                                                                    ? "bg-emerald-600 text-white ring-emerald-600"
-                                                                    : "text-slate-600 ring-slate-300 hover:bg-slate-50 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"}`}
-                                                            >
-                                                                {key}
-                                                            </button>
-                                                            <label htmlFor={`option${key}-${question.key}`} className="sr-only">Pilihan {key} soal nomor {index + 1}</label>
-                                                            <input
-                                                                id={`option${key}-${question.key}`}
-                                                                value={question[`option${key}`]}
-                                                                onChange={(e) => handleQuestion(index, e.target.value, `option${key}`)}
-                                                                placeholder={key === "E" ? "Pilihan E (opsional)" : `Pilihan ${key}`}
-                                                                className={`${inputClass} h-10 py-2 ${isCorrect ? "border-emerald-500" : ""}`}
-                                                            />
+                                                        <div key={key}>
+                                                            <div className="flex items-start gap-2">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleQuestion(index, key, "correctAnswer")}
+                                                                    aria-pressed={isCorrect}
+                                                                    aria-label={`Jadikan ${key} kunci jawaban soal nomor ${index + 1}`}
+                                                                    className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold ring-1 transition ${isCorrect
+                                                                        ? "bg-emerald-600 text-white ring-emerald-600"
+                                                                        : "text-slate-600 ring-slate-300 hover:bg-slate-50 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"}`}
+                                                                >
+                                                                    {key}
+                                                                </button>
+                                                                <label htmlFor={`option${key}-${question.key}`} className="sr-only">Pilihan {key} soal nomor {index + 1}</label>
+                                                                <textarea
+                                                                    id={`option${key}-${question.key}`}
+                                                                    rows="1"
+                                                                    value={optionText}
+                                                                    onChange={(e) => handleQuestion(index, e.target.value, `option${key}`)}
+                                                                    placeholder={key === "E" ? "Pilihan E (opsional)" : `Pilihan ${key}`}
+                                                                    className={`${inputClass} block field-sizing-content max-h-60 min-h-10 py-2 supports-[field-sizing:content]:resize-none ${isCorrect ? "border-emerald-500" : ""}`}
+                                                                />
+                                                            </div>
+                                                            {optionText.includes("$") && (
+                                                                <div className="mt-1 ml-12 rounded-xl bg-slate-50 px-3.5 py-2 text-sm text-slate-800 dark:bg-slate-800/60 dark:text-slate-100">
+                                                                    <MathText text={optionText} />
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     );
                                                 })}
@@ -414,6 +470,18 @@ export default function ImportQuestions() {
                                                 {errors.map((message) => (
                                                     <li key={message} className="flex items-start gap-1.5">
                                                         <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                                                        {message}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+
+                                        {/* Catatan gambar */}
+                                        {notes.length > 0 && (
+                                            <ul className="mt-3 space-y-1 text-sm text-amber-700 dark:text-amber-300">
+                                                {notes.map((message) => (
+                                                    <li key={message} className="flex items-start gap-1.5">
+                                                        <ImageOff className="mt-0.5 size-4 shrink-0" />
                                                         {message}
                                                     </li>
                                                 ))}
