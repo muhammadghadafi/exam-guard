@@ -30,9 +30,22 @@
 @layer base {
     html {
         -webkit-tap-highlight-color: transparent;
+        /* matikan zoom cubit & ketuk dua kali, geser tetap bisa */
+        touch-action: pan-x pan-y;
+        /* teks tidak membesar sendiri saat HP dimiringkan */
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        /* clip (bukan hidden) supaya header sticky tetap menempel di Safari iPhone */
+        overflow-x: clip;
     }
 
     body {
         @apply bg-slate-50 font-sans text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100;
     }
+}
+
+/* kata di dalam rumus (misalnya yang bergaris bawah) memakai huruf dan ukuran yang sama dengan soalnya */
+.katex .text {
+    font-family: var(--font-sans);
+    font-size: 0.83em;
 }

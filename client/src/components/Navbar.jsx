@@ -1,6 +1,7 @@
 import { useContext, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { ClipboardList, Library, LogOut, Menu, Moon, School, Sun, Users, X } from "lucide-react";
+import isDemo from "../constants/isDemo";
 import { themeContext } from "../contexts/initialContext";
 
 const menus = [
@@ -32,8 +33,8 @@ export default function Navbar() {
             <div className="flex items-center gap-3">
                 <img src="/favicon.svg" alt="" className="size-9" />
                 <div className="leading-tight">
-                    <p className="text-sm font-bold text-primary-800 dark:text-primary-200">Ujian Online</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">SMA Keluarga Universal</p>
+                    <p className="text-sm font-bold text-primary-800 dark:text-primary-200">Exam Guard</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{isDemo ? "Versi demo" : "Ujian Online"}</p>
                 </div>
             </div>
         </>
@@ -54,10 +55,10 @@ export default function Navbar() {
                             <button
                                 type="button"
                                 onClick={handleLogout}
-                                className="inline-flex size-11 items-center justify-center rounded-xl text-slate-600 ring-1 ring-slate-200 transition hover:bg-red-50 hover:text-red-600"
-                                aria-label="Keluar"
+                                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:bg-red-50 hover:text-red-600"
                             >
                                 <LogOut className="size-5" />
+                                Keluar
                             </button>
                         </div>
                     </div>

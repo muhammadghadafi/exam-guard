@@ -2,7 +2,8 @@ const ExcelJS = require('exceljs')
 const crypto = require('crypto')
 const { sequelize, User, Class } = require('../models')
 
-const maxImportRows = 500
+// server demo lambat, jadi import di versi demo dibatasi 30 siswa
+const maxImportRows = process.env.DEMO_MODE === 'true' ? 30 : 500
 
 // tanpa huruf/angka yang mirip (l, o, 0, 1) supaya mudah diketik siswa
 const passwordCharacters = 'abcdefghjkmnpqrstuvwxyz23456789'

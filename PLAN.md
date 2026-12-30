@@ -1,7 +1,7 @@
-# PLAN: Server Ujian Online SMA Keluarga Universal
+# PLAN: Server Exam Guard
 
 ## Ide project
-Aplikasi ujian online (CBT) untuk siswa SMA Keluarga Universal, dipakai dari HP. Fokus utama: **anti-curang**.
+Aplikasi ujian online (CBT) untuk siswa SMA, dipakai dari HP. Fokus utama: **anti-curang**.
 Web tidak bisa mengendalikan HP siswa, jadi strateginya **deteksi + tindak** secara berlapis:
 
 1. Deteksi keluar web (pindah tab / aplikasi lain / keluar fullscreen) → dicatat sebagai pelanggaran + peringatan (client + server).
@@ -34,6 +34,7 @@ Web tidak bisa mengendalikan HP siswa, jadi strateginya **deteksi + tindak** sec
 | Method | Path | Login | Role |
 |---|---|---|---|
 | POST | `/users/login` | ❌ | public (rate limit) |
+| POST | `/users/demo-login` (body: role) | ❌ | public, khusus `DEMO_MODE` (rate limit) |
 | GET | `/users?search=&classId=&role=&page=` | ✅ | Admin |
 | POST | `/users` | ✅ | Admin |
 | GET | `/users/import/template` (download Excel) | ✅ | Admin |
@@ -47,6 +48,7 @@ Web tidak bisa mengendalikan HP siswa, jadi strateginya **deteksi + tindak** sec
 | GET | `/exams/:id/token` | ✅ | Admin, Guru pemilik |
 | GET/POST | `/exams/:id/questions` (+ gambar) | ✅ | Admin, Guru pemilik |
 | PUT/DELETE | `/questions/:id` | ✅ | Admin, Guru pemilik |
+| POST | `/exams/:id/questions/import/preview` (Word `.docx`), `/exams/:id/questions/import/image` (gambar di pratinjau), `/exams/:id/questions/import` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/monitor` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/results` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/results/export` | ✅ | Admin, Guru pemilik |
@@ -65,6 +67,7 @@ Socket (`socket.io`): guru join room `exam-<id>`, server emit `attempt:update` s
 ## Fitur opsional dipilih
 - [x] Anti-curang lengkap
 - [x] Import & export Excel (`exceljs`)
+- [x] Import soal dari Word `.docx` (`jszip` + `@xmldom/xmldom`): naskah ujian biasa terbaca tanpa harus ikut template, pratinjau dulu, lalu simpan semua sekaligus
 - [x] Monitor realtime (`socket.io`)
 - [x] Gambar di soal (`multer`, simpan lokal `uploads/`, maks 2MB, gambar saja)
 - [x] Testing jest + supertest
@@ -81,9 +84,9 @@ routes/        index.js, userRoutes, classRoutes, subjectRoutes, examRoutes,
                questionRoutes, attemptRoutes, answerRoutes, studentRoutes
 controllers/   userController, classController, subjectController, examController,
                questionController, attemptController, answerController, studentController
-middlewares/   authentication, authorization, examOwner, checkNetwork, errorHandler
+middlewares/   authentication, authorization, examOwner, checkNetwork, demoGuard, errorHandler
 helpers/       bcrypt.js, jwt.js, pagination.js, examToken.js, shuffle.js
-services/      excelService.js (createImportTemplate, importStudents, createLoginCards, exportResults), scoreService.js (getDeadline, calculateScore, finishAttempt, finishExpiredAttempts)
+services/      excelService.js (createImportTemplate, importStudents, createLoginCards, exportResults), scoreService.js (getDeadline, calculateScore, finishAttempt, finishExpiredAttempts), demoService.js (resetDemo)
 utils/         multer.js, socket.js, rateLimit.js
 uploads/       gambar soal
 tests/
@@ -134,6 +137,7 @@ Semua aset (font, ikon, KaTeX) di-bundle, tanpa CDN, supaya jalan di WiFi ujian 
 | `/exams/:id` | `ExamDetail` (soal + token) | Admin, Guru |
 | `/exams/:id/token` | `TokenProjector` (layar penuh + hitung mundur) | Admin, Guru |
 | `/exams/:id/questions/add`, `/exams/:id/questions/:questionId/edit` | `AddQuestion`, `EditQuestion` | Admin, Guru |
+| `/exams/:id/questions/import` | `ImportQuestions` (upload Word + pratinjau) | Admin, Guru |
 | `/exams/:id/monitor` | `Monitor` (realtime socket, unlock) | Admin, Guru |
 | `/exams/:id/results` | `Results` (grafik, export Excel) | Admin, Guru |
 | `/attempts/:id` | `AttemptDetail` (jawaban + nilai essay) | Admin, Guru |
@@ -148,6 +152,7 @@ Route guard: `RoleRoute roles={[...]}`. Setelah login: Siswa → `/student`, Gur
 - `visibilitychange` / `blur` / keluar fullscreen → 1 laporan pelanggaran per kejadian
 - Peringatan "Pelanggaran x/y", layar terkunci "Hubungi guru"
 - Copy/paste/klik kanan/seleksi teks dimatikan, tombol back ditahan, konfirmasi sebelum tutup halaman
+- Layar HP dijaga tetap nyala dengan video hening (`SilentVideo`), karena layar yang mati dihitung pelanggaran. `navigator.wakeLock` tidak dipakai: hanya jalan di HTTPS
 - Timer dari `deadline` server, simpan otomatis, ragu-ragu (localStorage `doubtful-<attemptId>`), konfirmasi sebelum selesai
 
 ## Library
@@ -157,14 +162,15 @@ Route guard: `RoleRoute roles={[...]}`. Setelah login: Siswa → `/student`, Gur
 ```
 client/src/
 ├── main.jsx  App.jsx  index.css
-├── constants/   baseUrl.js
+├── assets/      silentVideo.mp4
+├── constants/   baseUrl.js, isDemo.js
 ├── helpers/     api.js, notification.js, formatDate.js, downloadFile.js
 ├── contexts/    initialContext.js (themeContext), ThemeProvider.jsx
 ├── socket/      socket.js
 ├── views/       (lihat tabel halaman) + Login, BaseLayout, NotFound
 └── components/  Navbar, Loading, EmptyState, ErrorMessage, Pagination, ConfirmModal,
                  StatusBadge, Button, ExamForm, QuestionForm, UserForm,
-                 MathText, Timer, QuestionNav, ScoreChart
+                 MathText, Timer, QuestionNav, ScoreChart, SilentVideo, DemoLogin
 ```
 
 ## Desain
@@ -180,4 +186,21 @@ Tenang & terpercaya: teal tua + aksen amber, font Plus Jakarta Sans. Mode gelap 
 - [x] Guru: Monitor realtime, Results + grafik + export, AttemptDetail + nilai essay
 - [x] PWA, NotFound, judul tab, favicon, code splitting
 - [x] Lint, build, audit, cek keamanan client
+- [x] Import soal dari Word: halaman ImportQuestions + template-soal.docx
+- [x] Layar HP tetap nyala selama ujian + peringatan di layar mulai
 - [ ] Tes di HP asli lewat WiFi
+
+---
+
+# PORTOFOLIO
+
+Aplikasi ini dipakai untuk portofolio, belum ditawarkan ke sekolah. Demo online menyala dengan `DEMO_MODE=true` (server) dan `VITE_DEMO_MODE=true` (client):
+- Masuk sekali klik sebagai Siswa, Guru, atau Admin. Siswa selalu dapat akun baru dan token langsung terisi.
+- Data contoh (`data/*.json` + `data/demoAttempts.json`) dikunci `demoGuard`, dan diisi ulang `resetDemo` saat server menyala dan setiap 24 jam.
+- Gambar soal tetap di `uploads/`: di hosting gratis bisa hilang saat server menyala ulang, tapi soalnya juga ikut diisi ulang.
+
+## Urutan kerja
+- [x] Nama aplikasi jadi Exam Guard
+- [x] Versi demo
+- [ ] Deploy: client di Vercel, server di Render, database di Neon
+- [ ] README: link demo + screenshot, repo dibuat publik, masuk ke web portofolio

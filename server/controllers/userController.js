@@ -1,3 +1,4 @@
+const crypto = require('crypto')
 const { Op } = require('sequelize')
 const { User, Class, Exam } = require('../models')
 const { compare } = require('../helpers/bcrypt')
@@ -30,6 +31,58 @@ class UserController {
 
             if (!user || !isPasswordValid) {
                 throw { name: "LoginError" }
+            }
+
+            const access_token = signToken({ id: user.id })
+
+            res.status(200).json({
+                message: 'Success login',
+                access_token,
+                user: {
+                    id: user.id,
+                    name: user.name,
+                    username: user.username,
+                    role: user.role,
+                    classId: user.classId
+                }
+            })
+        } catch (err) {
+            next(err)
+        }
+    }
+
+    // khusus versi demo: pengunjung masuk sesuai role yang dipilih, tanpa password
+    static async demoLogin(req, res, next) {
+        try {
+            const { role } = req.body
+
+            if (process.env.DEMO_MODE !== 'true') {
+                throw { name: "NotFound" }
+            }
+
+            let user = null
+
+            // setiap pengunjung dapat akun siswa baru, jadi selalu bisa mengerjakan ujian dari awal
+            // nomor acak dipakai juga sebagai id, supaya token login lama tidak cocok dengan akun pengunjung lain
+            if (role === 'Siswa') {
+                const number = crypto.randomInt(100000, 1000000)
+
+                user = await User.create({
+                    id: number,
+                    name: `Siswa Demo ${number}`,
+                    username: `demo${number}`,
+                    password: crypto.randomUUID(),
+                    role: 'Siswa',
+                    classId: 1
+                })
+            }
+
+            if (role === 'Guru' || role === 'Admin') {
+                user = await User.findOne({ where: { role }, order: [['id', 'ASC']] })
+            }
+
+            if (!user) {
+                throw { name: "BadRequest", message: 'Role must be Admin, Guru, or Siswa' }
             }
 
             const access_token = signToken({ id: user.id })

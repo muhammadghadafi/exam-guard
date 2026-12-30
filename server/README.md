@@ -1,6 +1,6 @@
-# Ujian Online SMA Keluarga Universal (Server)
+# Exam Guard (Server)
 
-REST API untuk aplikasi ujian online (CBT) SMA Keluarga Universal yang dikerjakan siswa lewat HP, dengan fokus **anti-curang**.
+REST API untuk Exam Guard, aplikasi ujian online (CBT) yang dikerjakan siswa lewat HP, dengan fokus **anti-curang**.
 
 - Siswa yang keluar dari halaman ujian (pindah tab atau aplikasi, keluar fullscreen) tercatat sebagai pelanggaran. Setelah batas tertentu, ujiannya **terkunci otomatis**.
 - Ujian hanya bisa dimulai dengan **token 6 huruf yang berganti tiap 15 menit**, yang ditulis pengawas di papan.
@@ -11,7 +11,7 @@ REST API untuk aplikasi ujian online (CBT) SMA Keluarga Universal yang dikerjaka
 
 ## Tech stack
 
-Node.js, Express 5, Sequelize, PostgreSQL, JWT, bcryptjs, socket.io, multer, exceljs, helmet, express-rate-limit, Jest + Supertest
+Node.js, Express 5, Sequelize, PostgreSQL, JWT, bcryptjs, socket.io, multer, exceljs, jszip + @xmldom/xmldom (baca Word), helmet, express-rate-limit, Jest + Supertest
 
 ## Role
 
@@ -137,7 +137,9 @@ Server berjalan di `http://localhost:3000`.
 | `SECRET_KEY` | ✅ | Kunci JWT, string acak yang panjang. Server tidak mau start kalau kosong. |
 | `ALLOWED_IP` | ❌ | Awalan IP jaringan WiFi sekolah, boleh lebih dari satu (pisahkan dengan koma), contoh `192.168.10.,10.10.`. Kosong = pengecekan dilewati (untuk development). |
 | `CLIENT_URL` | ✅ di production | Alamat client untuk CORS dan socket. Boleh lebih dari satu, pisahkan dengan koma, contoh `http://localhost:5173,http://192.168.10.5:5173`. Kosong = semua alamat diizinkan. |
-| `DATABASE_URL` | ✅ di production | URL PostgreSQL saat `NODE_ENV=production` |
+| `DATABASE_URL` | ✅ di production | URL PostgreSQL saat `NODE_ENV=production`. Koneksinya memakai SSL, contoh: Neon. |
+| `DEMO_MODE` | ❌ | Isi `true` hanya untuk demo online: masuk tanpa password, data contoh dikunci, dan **semua data dihapus lalu diisi ulang** saat server menyala dan setiap 24 jam. Server menolak menyala kalau nama database tidak mengandung `demo`. |
+| `TRUST_PROXY` | ❌ | Jumlah proxy di depan server, contoh `1` untuk Nginx atau hosting online. Kosongkan di jaringan sekolah, supaya siswa tidak bisa memalsukan IP. |
 
 ### Akun demo (dari seeder)
 
@@ -158,7 +160,7 @@ npm run migrateTest   # sekali saja / setiap ada migration baru
 npm test
 ```
 
-Hasil saat ini: 7 file test, 153 test lolos, coverage sekitar 96%.
+Hasil saat ini: 9 file test, 286 test lolos.
 
 ## Panduan jaringan ujian (untuk admin IT)
 
@@ -173,7 +175,7 @@ Web tidak bisa mematikan data seluler atau memblokir aplikasi lain di HP siswa. 
    - memakai SSID dan password khusus ujian yang diganti setiap periode ujian
 
    Kalau kedua langkah ini dipakai bersama, HP siswa praktis hanya bisa membuka web ujian.
-3. Kalau server ditaruh di belakang reverse proxy (Nginx atau hosting online), IP asli siswa hanya terbaca kalau Express diberi setting `app.set('trust proxy', 1)`. Tanpa itu, pengecekan `ALLOWED_IP` tidak akan cocok.
+3. Kalau server ditaruh di belakang reverse proxy (Nginx atau hosting online), IP asli siswa hanya terbaca kalau `TRUST_PROXY` diisi jumlah proxy-nya (biasanya `1`). Tanpa itu, pengecekan `ALLOWED_IP` tidak akan cocok.
 
 Alur di hari ujian:
 1. Guru membuka halaman token (mode proyektor) atau `GET /exams/:id/token`, lalu menampilkannya di depan kelas. Token berganti otomatis tiap 15 menit.
@@ -201,6 +203,7 @@ Authorization: Bearer <access_token>
 | 401 | `{ "message": "Please login first" }` | Tanpa token, token salah atau kedaluwarsa, atau user sudah dihapus |
 | 403 | `{ "message": "You dont have any access" }` | Role tidak sesuai, atau bukan pemilik data |
 | 403 | `{ "message": "Please connect to the school WiFi" }` | Siswa di luar jaringan sekolah |
+| 403 | `{ "message": "Sample data cannot be changed in demo mode" }` | Versi demo: data contoh dikunci |
 | 404 | `{ "message": "Data not found" }` | Data atau route tidak ada |
 | 413 | `{ "message": "Request body is too large" }` | Body lebih dari 100kb |
 | 429 | `{ "message": "Too many login attempts, please try again in 15 minutes" }` | Login gagal 10 kali dalam 15 menit |
@@ -226,6 +229,17 @@ Response `200`:
 }
 ```
 Error: `400` username atau password kosong, `401` `{ "message": "invalid username or email or password" }`, `429`.
+
+#### `POST /users/demo-login` (khusus versi demo)
+Public, tanpa password. Hanya aktif kalau `DEMO_MODE=true`, selain itu `404`. Dibatasi 30 kali per 15 menit per IP.
+
+Body (`Siswa`, `Guru`, atau `Admin`):
+```json
+{ "role": "Siswa" }
+```
+Response `200` sama seperti `POST /users/login`. `Siswa` selalu mendapat akun baru di kelas X IPA 1, `Guru` dan `Admin` masuk ke akun contoh.
+
+Error: `400` role tidak dikenal, `404`, `429`.
 
 #### `GET /users` (Admin)
 Query (opsional): `search` (nama atau NIS), `role`, `classId`, `page` (default 1), `limit` (default 10, maksimal 100).
@@ -269,7 +283,7 @@ Error `400` `You cannot delete your own account` / `User still has exams`, `404`
 Response `200`: file `template-import-siswa.xlsx` dengan kolom **NIS | Nama | Kelas | Password (boleh kosong)**.
 
 #### `POST /users/import` (Admin)
-Body `multipart/form-data`, field `file`: file `.xlsx`, maksimal 2MB dan 500 siswa.
+Body `multipart/form-data`, field `file`: file `.xlsx`, maksimal 2MB dan 500 siswa (30 di versi demo).
 - Nama kelas harus sudah ada (tidak peka huruf besar/kecil).
 - Password yang dikosongkan diganti password acak 6 karakter.
 - Kalau ada satu baris saja yang salah, tidak ada data yang disimpan.
@@ -407,6 +421,62 @@ Body sama seperti `POST`. Kalau ada gambar baru, gambar lama dihapus.
 #### `DELETE /questions/:id`
 Response `200`. Gambar soal ikut dihapus.
 
+#### `POST /exams/:id/questions/import/preview`
+Membaca soal dari file Word, **belum disimpan** ke database. `multipart/form-data`, field `document`: file `.docx` maksimal 5MB, maksimal 100 soal.
+
+Naskah ujian biasa bisa langsung dibaca, tidak harus memakai template. Bentuk paling sederhananya (contoh lengkap di `client/public/template-soal.docx`):
+```
+1. Ibu kota Indonesia adalah ...
+A. Bandung
+B. Jakarta
+C. Surabaya
+D. Medan
+Kunci: B
+Poin: 2
+
+2. Jelaskan proses fotosintesis!
+Jenis: Essay
+Poin: 10
+```
+- **Nomor dan pilihan** boleh diketik manual atau penomoran otomatis Word. Pilihan boleh `A.`, `a)`, `(A)`, sebaris, dua kolom, atau di dalam tabel.
+- **Kunci jawaban**: `Kunci: B` di bawah soal, daftar `KUNCI JAWABAN` di akhir (baris atau tabel), atau pilihan yang ditebalkan, diberi warna, atau diberi bintang. Kalau tidak jelas, kunci dikosongkan supaya diisi guru.
+- **Bagian ujian** seperti `A. PILIHAN GANDA` dan `B. ESSAY` dikenali. Soal tanpa pilihan dianggap essay. Poin kosong = 1.
+- **Teks atau gambar** "untuk menjawab soal nomor 5-7" disalin ke tiap soal itu, karena urutan soal bisa diacak.
+- **Rumus** Word (Equation) diubah menjadi LaTeX `$...$`. Rumus MathType dan Equation versi lama ditulis `[rumus tidak terbaca]`.
+- **Gambar**: satu per soal (jpg/png/webp maksimal 2MB), langsung disimpan di `uploads/`. Yang tidak bisa dipakai dihitung di `skippedImages`, termasuk grafik, panah, atau tanda akar yang digambar langsung di Word. `isImageChanged` bernilai `true` kalau di Word gambarnya dipotong atau diberi tulisan.
+- `skippedLines` berisi baris yang tidak dijadikan soal (judul, petunjuk, pembahasan), untuk dicek kalau ada soal yang kurang.
+
+Pembacanya ada di `helpers/`: `wordReader.js` membaca isi file menjadi baris teks, `wordMath.js` mengubah rumus, `wordQuestion.js` menyusun baris menjadi soal.
+
+Response `200`:
+```json
+{
+  "message": "Success read 2 questions from Word file",
+  "questions": [{ "type": "pg", "text": "...", "optionA": "Bandung", ..., "correctAnswer": "B", "point": 2, "imgUrl": null, "isImageChanged": false, "skippedImages": 0 }],
+  "skippedImages": 0,
+  "skippedLines": ["ULANGAN HARIAN"]
+}
+```
+Error `400`: `Please upload a Word file`, `Only .docx files are allowed`, `File size must be less than 5MB`, `Word file cannot be read`, `Word file is too long, maximum 100 questions per file`, `No questions found, please follow the template format`, `Maximum 100 questions per file`, `Exam already has attempts, questions cannot be changed`
+
+#### `POST /exams/:id/questions/import/image`
+Upload gambar untuk soal di pratinjau, misalnya grafik yang tidak terbaca dari Word. `multipart/form-data`, field `image`: jpg/png/webp, maksimal 2MB. `imgUrl` dari sini dikirim lagi saat menyimpan soal.
+
+Response `201`: `{ "message": "Success upload image", "imgUrl": "/uploads/1797...png" }`
+
+Error `400`: `Please upload an image`, `Only jpg, png, or webp images are allowed`, `File size must be less than 2MB`, `Exam already has attempts, questions cannot be changed`
+
+#### `POST /exams/:id/questions/import`
+Menyimpan banyak soal sekaligus (hasil pratinjau yang sudah dicek guru). Kalau satu soal salah, tidak ada yang disimpan. Body JSON maksimal 1MB:
+```json
+{ "questions": [{ "type": "pg", "text": "...", "optionA": "...", "optionB": "...", "optionC": "...", "optionD": "...", "optionE": "", "correctAnswer": "B", "point": 2, "imgUrl": "/uploads/1797...png" }] }
+```
+`imgUrl` hanya diterima kalau berasal dari pratinjau atau upload gambar di atas (file ada di `uploads/` dan belum dipakai soal lain), selain itu diabaikan.
+
+Response `201`: `{ "message": "Success import 2 questions", "totalImported": 2 }`
+
+Error `400`: `Questions are required`, `Maximum 100 questions per import`, `Question number 2: Correct answer option is empty`, `Exam already has attempts, questions cannot be changed`
+
 ---
 
 ### Monitor, hasil & penilaian (Admin, Guru pemilik ujian)
@@ -493,6 +563,7 @@ Daftar ujian untuk kelas siswa. Nilai **tidak** ditampilkan ke siswa.
 ```
 - `examStatus`: `upcoming` / `open` / `closed`
 - `attempt` bernilai `null` kalau siswa belum mulai
+- Di versi demo, ujian yang bisa dimulai juga membawa `token`, karena tidak ada pengawas yang membagikannya
 
 #### `POST /student/exams/:id/start`
 Body:

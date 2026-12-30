@@ -2,9 +2,12 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 
 // Menampilkan teks soal: rumus di antara $...$ (sebaris) atau $$...$$ (baris sendiri) dirender KaTeX.
+// Harga seperti "$5 dan $10" bukan rumus: isinya diawali angka, lalu tanda $ berikutnya sesudah spasi atau sebelum angka.
 // Teks biasa dirender React (aman dari XSS); KaTeX dengan trust: false hanya menghasilkan HTML rumus.
+const mathPattern = /(\$\$[\s\S]+?\$\$|\$(?!\s*\d[^$\n]*(?:\s\$|\$\d))[^$\n]+?\$)/g;
+
 export default function MathText({ text = "", className = "" }) {
-    const parts = String(text).split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g);
+    const parts = String(text).split(mathPattern);
 
     return (
         <>

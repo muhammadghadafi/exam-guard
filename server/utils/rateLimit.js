@@ -19,4 +19,15 @@ const loginLimiter = rateLimit({
     }
 })
 
-module.exports = { loginLimiter }
+// versi demo: maksimal 30x masuk tanpa password per 15 menit per IP, supaya akun siswa demo tidak menumpuk
+const demoLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (req, res, next) => {
+        next({ name: "TooManyRequests" })
+    }
+})
+
+module.exports = { loginLimiter, demoLimiter }

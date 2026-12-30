@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { ChevronLeft, ChevronRight, CircleCheck, CloudAlert, CloudCheck, Flag, LayoutGrid, LoaderCircle, Lock, Maximize, ShieldAlert, TriangleAlert, X } from "lucide-react";
 import api from "../helpers/api";
 import baseUrl from "../constants/baseUrl";
+import isDemo from "../constants/isDemo";
 import { showNotification } from "../helpers/notification";
 import Button from "../components/Button";
 import Loading from "../components/Loading";
@@ -11,6 +12,7 @@ import ConfirmModal from "../components/ConfirmModal";
 import MathText from "../components/MathText";
 import Timer from "../components/Timer";
 import QuestionNav from "../components/QuestionNav";
+import SilentVideo from "../components/SilentVideo";
 
 const lockedMessage = "Your exam is locked, please contact your teacher";
 
@@ -25,6 +27,7 @@ const messages = {
 export default function ExamRoom() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const user = JSON.parse(localStorage.getItem("user") || "null");
     const [attempt, setAttempt] = useState(null);
     const [exam, setExam] = useState(null);
     const [questions, setQuestions] = useState([]);
@@ -51,6 +54,7 @@ export default function ExamRoom() {
     const savingQuestions = useRef({});
     const queuedAnswers = useRef({});
     const unsavedAnswers = useRef({});
+    const silentVideo = useRef(null);
 
     useEffect(() => {
         statusRef.current = status;
@@ -73,7 +77,7 @@ export default function ExamRoom() {
         }
 
         if (!error.response) {
-            return "Koneksi terputus. Pastikan HP tetap tersambung ke WiFi sekolah.";
+            return isDemo ? "Koneksi terputus. Periksa internet kamu, lalu coba lagi." : "Koneksi terputus. Pastikan HP tetap tersambung ke WiFi sekolah.";
         }
 
         return messages[message] || message || fallbackMessage;
@@ -226,7 +230,7 @@ export default function ExamRoom() {
         window.addEventListener("beforeunload", handleBeforeUnload);
         window.addEventListener("popstate", handlePopState);
 
-        // kirim ulang jawaban / pelanggaran yang gagal tiap 5 detik
+        // tiap 5 detik: kirim ulang jawaban / pelanggaran yang gagal
         const retryTimer = setInterval(() => {
             if (statusRef.current !== "ongoing") {
                 return;
@@ -236,6 +240,11 @@ export default function ExamRoom() {
 
             if (pendingViolations.current.length > 0) {
                 sendViolation(pendingViolations.current.shift());
+            }
+
+            // layar tetap nyala: putar lagi videonya kalau terhenti (misalnya ada telepon masuk)
+            if (hasStartedRef.current && !document.hidden) {
+                silentVideo.current?.play().catch(() => { });
             }
         }, 5000);
 
@@ -268,6 +277,9 @@ export default function ExamRoom() {
         if (element.requestFullscreen) {
             element.requestFullscreen().catch(() => { });
         }
+
+        // layar HP tetap nyala selama ujian (putaran pertama juga harus dari ketukan siswa)
+        silentVideo.current?.play().catch(() => { });
 
         setHasStarted(true);
         setWarning(null);
@@ -382,6 +394,11 @@ export default function ExamRoom() {
                         </div>
                         <h1 className="text-2xl font-bold">Ujian selesai</h1>
                         <p className="mt-2 text-primary-100">Jawabanmu sudah tersimpan. Nilai akan diumumkan oleh guru.</p>
+                        {isDemo && (
+                            <p className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-sm text-primary-50">
+                                Versi demo: keluar, lalu masuk sebagai Guru. Jawaban dan nilai <b>{user?.name}</b> ada di halaman Hasil.
+                            </p>
+                        )}
                         <Button
                             buttonName="Kembali ke daftar ujian"
                             type="button"
@@ -406,6 +423,11 @@ export default function ExamRoom() {
                         <p className="mt-2 text-red-100">
                             Kamu terlalu sering keluar dari halaman ujian. Hubungi guru pengawas untuk membuka kunci, lalu tekan Cek lagi.
                         </p>
+                        {isDemo && (
+                            <p className="mt-5 rounded-xl bg-white/15 px-4 py-3 text-sm">
+                                Versi demo: buka web ini di perangkat lain atau jendela incognito, masuk sebagai Guru, lalu buka kunci <b>{user?.name}</b> di halaman Monitor.
+                            </p>
+                        )}
                         <div className="mt-8 space-y-2">
                             <Button
                                 buttonName="Cek lagi"
@@ -452,7 +474,7 @@ export default function ExamRoom() {
 
     return (
         <>
-            <title>{`${exam?.title || "Ujian"} · Ujian Online`}</title>
+            <title>{`${exam?.title || "Ujian"} · Exam Guard`}</title>
             <div className="min-h-screen bg-slate-50 pb-28 select-none lg:pb-10">
                 {/* Header */}
                 <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -658,15 +680,16 @@ export default function ExamRoom() {
 
                 {/* Layar mulai: masuk layar penuh dulu */}
                 {!hasStarted && !warning && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary-900/95 p-6 text-white backdrop-blur">
-                        <div className="w-full max-w-sm text-center">
-                            <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl bg-white/10">
+                    <div className="fixed inset-0 z-50 flex overflow-y-auto bg-primary-900/95 p-6 text-white backdrop-blur">
+                        <div className="m-auto w-full max-w-sm text-center">
+                            <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl bg-white/10 max-lg:landscape:hidden">
                                 <ShieldAlert className="size-8 text-accent-400" />
                             </div>
                             <h2 className="text-xl font-bold">Sebelum mulai</h2>
                             <ul className="mt-4 space-y-2 text-left text-sm text-primary-100">
                                 <li>• Ujian dibuka dalam layar penuh.</li>
                                 <li>• Jangan pindah aplikasi, buka tab lain, atau keluar layar penuh.</li>
+                                <li>• Layar HP yang mati juga dihitung keluar. Atur dulu di Pengaturan HP supaya tidak cepat mati.</li>
                                 <li>• Setiap keluar dihitung pelanggaran. Ujian terkunci setelah {attempt.maxViolation} pelanggaran.</li>
                                 <li>• Jawaban tersimpan otomatis.</li>
                             </ul>
@@ -683,9 +706,9 @@ export default function ExamRoom() {
 
                 {/* Peringatan pelanggaran */}
                 {warning && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-red-900/90 p-6 text-white backdrop-blur" role="alertdialog" aria-labelledby="warning-title">
-                        <div className="w-full max-w-sm text-center">
-                            <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl bg-white/15">
+                    <div className="fixed inset-0 z-50 flex overflow-y-auto bg-red-900/90 p-6 text-white backdrop-blur" role="alertdialog" aria-labelledby="warning-title">
+                        <div className="m-auto w-full max-w-sm text-center">
+                            <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl bg-white/15 max-lg:landscape:hidden">
                                 <TriangleAlert className="size-8" />
                             </div>
                             <h2 id="warning-title" className="text-xl font-bold">Peringatan!</h2>
@@ -709,6 +732,8 @@ export default function ExamRoom() {
                         </div>
                     </div>
                 )}
+
+                <SilentVideo ref={silentVideo} />
 
                 <ConfirmModal
                     open={isConfirmOpen}

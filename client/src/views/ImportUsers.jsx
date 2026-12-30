@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { ArrowLeft, CircleCheck, Download, FileSpreadsheet, TriangleAlert, Upload, X } from "lucide-react";
 import api from "../helpers/api";
+import isDemo from "../constants/isDemo";
 import { showNotification } from "../helpers/notification";
 import { downloadFile } from "../helpers/downloadFile";
 import Button from "../components/Button";
@@ -97,14 +98,14 @@ export default function ImportUsers() {
 
     return (
         <>
-            <title>Import Siswa · Ujian Online</title>
+            <title>Import Siswa · Exam Guard</title>
             <div className="mx-auto max-w-3xl">
                 <Link to="/users" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-primary-700 dark:text-slate-400 dark:hover:text-primary-300">
                     <ArrowLeft className="size-4" />
                     Kembali
                 </Link>
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Import Siswa dari Excel</h1>
-                <p className="mt-1 mb-6 text-sm text-slate-500 dark:text-slate-400">Tambah banyak akun siswa sekaligus, maksimal 500 baris per file.</p>
+                <p className="mt-1 mb-6 text-sm text-slate-500 dark:text-slate-400">Tambah banyak akun siswa sekaligus, maksimal {isDemo ? 30 : 500} baris per file.</p>
 
                 <div className="space-y-4">
                     {/* Langkah 1 */}

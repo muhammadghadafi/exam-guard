@@ -13,9 +13,9 @@ export default defineConfig({
             registerType: "autoUpdate",
             includeAssets: ["favicon.svg", "favicon.ico", "apple-touch-icon-180x180.png"],
             manifest: {
-                name: "Ujian Online SMA Keluarga Universal",
-                short_name: "Ujian Online",
-                description: "Aplikasi ujian online SMA Keluarga Universal, bisa dikerjakan dari HP lewat WiFi sekolah.",
+                name: "Exam Guard",
+                short_name: "Exam Guard",
+                description: "Aplikasi ujian online untuk sekolah, bisa dikerjakan dari HP lewat WiFi sekolah.",
                 lang: "id",
                 start_url: "/",
                 display: "standalone",
@@ -30,7 +30,7 @@ export default defineConfig({
             },
             workbox: {
                 // hanya file tampilan yang disimpan; data ujian (API) selalu diambil dari server
-                globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+                globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,docx}"],
                 navigateFallback: "/index.html"
             }
         })

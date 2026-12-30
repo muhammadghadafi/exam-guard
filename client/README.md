@@ -1,6 +1,6 @@
-# Ujian Online SMA Keluarga Universal (Client)
+# Exam Guard (Client)
 
-Tampilan web untuk aplikasi ujian online (CBT) SMA Keluarga Universal. Siswa mengerjakan ujian dari HP lewat WiFi sekolah, guru membuat soal dan memantau ujian secara realtime, admin mengelola akun.
+Tampilan web Exam Guard, aplikasi ujian online (CBT) untuk sekolah. Siswa mengerjakan ujian dari HP lewat WiFi sekolah, guru membuat soal dan memantau ujian secara realtime, admin mengelola akun.
 
 API dan dokumentasi endpoint ada di [server/README.md](../server/README.md).
 
@@ -10,12 +10,14 @@ API dan dokumentasi endpoint ada di [server/README.md](../server/README.md).
 - Daftar ujian sesuai kelas, mulai ujian dengan token dari pengawas
 - Ruang ujian layar penuh dengan timer dari jam server, simpan otomatis, tandai ragu-ragu, daftar nomor soal, konfirmasi sebelum selesai
 - Anti-curang: pindah tab / aplikasi / keluar layar penuh dihitung pelanggaran (1 per kejadian), peringatan, ujian terkunci saat batas tercapai; copy, paste, klik kanan, dan tombol back dimatikan
+- Layar HP dijaga tetap nyala selama ujian (`SilentVideo`, jalan tanpa HTTPS), ditambah peringatan di layar mulai
 - Laporan pelanggaran dan jawaban yang gagal terkirim (WiFi putus) dikirim ulang otomatis
 - Rumus matematika (KaTeX) dan gambar soal
 
 **Guru**
 - Buat ujian: jadwal, durasi, kelas peserta, batas pelanggaran, acak soal & pilihan
 - Soal pilihan ganda / essay, gambar, rumus dengan pratinjau langsung
+- Import soal dari naskah Word (.docx): soal, kunci jawaban, gambar, tabel, dan rumus terbaca otomatis, dicek dan diedit dulu sebelum disimpan, gambar yang kurang bisa langsung dipasang atau ditempel
 - Token ujian + mode proyektor dengan hitung mundur
 - Monitor realtime (socket): status tiap siswa, jumlah pelanggaran, buka kunci
 - Hasil: statistik, grafik sebaran nilai, export Excel, penilaian essay
@@ -39,13 +41,15 @@ React 19, Vite, React Router, Tailwind CSS v4, axios, socket.io-client, lucide-r
 ```
 src/
 ├── main.jsx  App.jsx  index.css
-├── constants/   baseUrl.js
+├── assets/      silentVideo.mp4
+├── constants/   baseUrl.js, isDemo.js
 ├── helpers/     api.js, notification.js, formatDate.js, downloadFile.js
 ├── contexts/    initialContext.js, ThemeProvider.jsx
 ├── socket/      socket.js
 ├── views/       halaman (Login, BaseLayout, Users, Exams, ExamRoom, Monitor, Results, NotFound, ...)
 └── components/  Navbar, Button, Loading, EmptyState, ErrorMessage, ConfirmModal, Pagination,
-                 StatusBadge, UserForm, ExamForm, QuestionForm, MathText, Timer, QuestionNav, ScoreChart
+                 StatusBadge, UserForm, ExamForm, QuestionForm, MathText, Timer, QuestionNav, ScoreChart,
+                 SilentVideo, DemoLogin
 ```
 
 ## Menjalankan di lokal
@@ -73,6 +77,7 @@ Buka http://localhost:5173.
 | Nama | Keterangan |
 |---|---|
 | `VITE_BASE_URL` | Alamat server. Kosongkan supaya otomatis memakai alamat yang sama dengan web di port 3000 (`localhost:3000` di laptop, `IP-laptop:3000` di HP). Isi saat deploy, contoh `https://api.sekolah.sch.id`. |
+| `VITE_DEMO_MODE` | Isi `true` hanya untuk demo online: halaman login punya tombol masuk tanpa password, dan token ujian langsung terisi. Server juga harus `DEMO_MODE=true`. |
 
 Nilai `VITE_...` ikut tertanam di hasil build dan bisa dilihat siapa saja, jadi jangan pernah isi dengan secret.
 
@@ -99,5 +104,5 @@ Catatan:
 ## Deploy
 
 - Build dengan `VITE_BASE_URL` berisi alamat server production, lalu upload folder `dist/` (Vercel, Netlify, atau web server sekolah).
-- Atur rewrite semua route ke `index.html` supaya refresh di halaman selain `/` tidak 404.
+- Semua route harus diarahkan ke `index.html` supaya refresh di halaman selain `/` tidak 404. Untuk Vercel sudah diatur di `vercel.json`.
 - Tambahkan alamat client ke `CLIENT_URL` di server.
