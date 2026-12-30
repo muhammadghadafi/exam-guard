@@ -207,4 +207,4 @@ Aplikasi ini dipakai untuk portofolio, belum ditawarkan ke sekolah. Demo online 
 - [x] Versi demo
 - [x] Deploy: client dan server di Vercel, database di Neon (Render minta kartu pembayaran, jadi tidak dipakai)
 - [x] README: link demo + screenshot
-- [ ] Repo dibuat publik, lalu masuk ke web portofolio
+- [x] Repo dibuat publik, lalu masuk ke web portofolio (https://muhammad-ghadafi.vercel.app dan https://muhammad-ghadafi-idcard.vercel.app)
