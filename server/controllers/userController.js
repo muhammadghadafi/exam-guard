@@ -5,6 +5,7 @@ const { compare } = require('../helpers/bcrypt')
 const { signToken } = require('../helpers/jwt')
 const { getPagination } = require('../helpers/pagination')
 const { createImportTemplate, importStudents, createLoginCards } = require('../services/excelService')
+const { prepareDemo } = require('../services/demoService')
 
 const excelContentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
@@ -59,6 +60,8 @@ class UserController {
             if (process.env.DEMO_MODE !== 'true') {
                 throw { name: "NotFound" }
             }
+
+            await prepareDemo()
 
             let user = null
 

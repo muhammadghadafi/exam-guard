@@ -18,7 +18,7 @@ Aplikasi ujian online (CBT) untuk sekolah. Siswa mengerjakan ujian dari HP lewat
 
 | Folder | Isi |
 |---|---|
-| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (286 test) |
+| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (295 test) |
 | [`client/`](client/README.md) | Web: React 19, Vite, Tailwind CSS v4, React Router, Recharts, KaTeX, PWA |
 | `PLAN.md` | Rencana dan checklist pengerjaan |
 
@@ -47,13 +47,17 @@ Akun demo: `admin` / `admin123`, guru `siti.rahmawati` / `guru123`, siswa `20240
 
 ## Versi demo online
 
-Untuk mencoba aplikasi tanpa memasang apa pun. Diaktifkan dengan `DEMO_MODE=true` di server dan `VITE_DEMO_MODE=true` di client. Untuk ujian sungguhan, keduanya dikosongkan.
+**https://exam-guard-demo.vercel.app**
+
+Untuk mencoba aplikasi tanpa memasang apa pun. Buka sebagai Siswa di HP dan sebagai Guru di laptop, lalu lihat halaman Monitor saat siswa keluar dari halaman ujian.
 
 - Masuk sebagai Siswa, Guru, atau Admin dengan satu klik, tanpa password.
 - Setiap pengunjung yang memilih Siswa mendapat akun baru, dan token ujiannya langsung terisi.
 - Data contoh tidak bisa diubah atau dihapus. Pengunjung tetap bisa membuat datanya sendiri.
-- Semua data kembali seperti semula setiap server menyala dan setiap 24 jam.
-- Server demo menolak menyala kalau nama databasenya tidak mengandung kata `demo`, supaya data asli tidak terhapus.
+- Data kembali seperti semula kalau 30 menit tidak ada yang masuk, atau setelah 24 jam.
+- Halaman Monitor diperbarui tiap 5 detik, karena hosting gratis tidak cocok untuk socket yang terbuka terus. Versi biasa memakai socket.io dan berubah seketika.
+
+Versi demo menyala dengan `DEMO_MODE=true` di server dan `VITE_DEMO_MODE=true` di client. Untuk ujian sungguhan, keduanya dikosongkan. Cara memasangnya ada di [server/README.md](server/README.md#deploy-demo-online).
 
 ## Hari ujian di sekolah
 

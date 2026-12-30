@@ -1,27 +1,9 @@
 const multer = require('multer')
-const path = require('path')
-const crypto = require('crypto')
+const { imageTypes } = require('../helpers/imageStorage')
 
-// ===== gambar soal: disimpan di folder uploads/ =====
-const imageTypes = {
-    'image/jpeg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp'
-}
-
-const imageStorage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, path.join(__dirname, '..', 'uploads'))
-    },
-    filename: (req, file, cb) => {
-        // nama file acak, ekstensi ditentukan server (bukan dari nama file user)
-        const fileName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${imageTypes[file.mimetype]}`
-        cb(null, fileName)
-    }
-})
-
+// ===== gambar soal: dibaca ke memori, lalu disimpan lewat helpers/imageStorage.js =====
 const uploadImage = multer({
-    storage: imageStorage,
+    storage: multer.memoryStorage(),
     fileFilter: (req, file, cb) => {
         if (!imageTypes[file.mimetype]) {
             return cb({ name: "BadRequest", message: 'Only jpg, png, or webp images are allowed' })

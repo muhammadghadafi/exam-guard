@@ -1,7 +1,7 @@
 const http = require('http')
 const app = require('../app')
 const { initSocket } = require('../utils/socket')
-const { resetDemo } = require('../services/demoService')
+const { checkDemoDatabase } = require('../services/demoService')
 const port = process.env.PORT || 3000
 
 if (!process.env.SECRET_KEY) {
@@ -9,24 +9,14 @@ if (!process.env.SECRET_KEY) {
     process.exit(1)
 }
 
+// versi demo: server tidak mau menyala kalau database-nya bukan database demo
+if (process.env.DEMO_MODE === 'true') {
+    checkDemoDatabase()
+}
+
 const server = http.createServer(app)
 initSocket(server)
 
-const startServer = async () => {
-    try {
-        // versi demo: isi data contoh sebelum server dibuka, lalu diulang setiap 24 jam
-        if (process.env.DEMO_MODE === 'true') {
-            await resetDemo()
-            setInterval(() => resetDemo().catch((err) => console.log(err)), 24 * 60 * 60 * 1000)
-        }
-
-        server.listen(port, () => {
-            console.log(`http://localhost:${port}`)
-        })
-    } catch (err) {
-        console.log(err)
-        process.exit(1)
-    }
-}
-
-startServer()
+server.listen(port, () => {
+    console.log(`http://localhost:${port}`)
+})

@@ -105,7 +105,14 @@ erDiagram
         int attemptId FK
         string type
     }
+    Images {
+        int id PK
+        string fileName UK
+        blob data
+    }
 ```
+
+`Images` hanya terisi di versi demo online. Di versi biasa, gambar soal disimpan di folder `uploads/`.
 
 ## Menjalankan di lokal
 
@@ -138,7 +145,7 @@ Server berjalan di `http://localhost:3000`.
 | `ALLOWED_IP` | ❌ | Awalan IP jaringan WiFi sekolah, boleh lebih dari satu (pisahkan dengan koma), contoh `192.168.10.,10.10.`. Kosong = pengecekan dilewati (untuk development). |
 | `CLIENT_URL` | ✅ di production | Alamat client untuk CORS dan socket. Boleh lebih dari satu, pisahkan dengan koma, contoh `http://localhost:5173,http://192.168.10.5:5173`. Kosong = semua alamat diizinkan. |
 | `DATABASE_URL` | ✅ di production | URL PostgreSQL saat `NODE_ENV=production`. Koneksinya memakai SSL, contoh: Neon. |
-| `DEMO_MODE` | ❌ | Isi `true` hanya untuk demo online: masuk tanpa password, data contoh dikunci, dan **semua data dihapus lalu diisi ulang** saat server menyala dan setiap 24 jam. Server menolak menyala kalau nama database tidak mengandung `demo`. |
+| `DEMO_MODE` | ❌ | Isi `true` hanya untuk demo online: masuk tanpa password, data contoh dikunci, dan **semua data dihapus lalu diisi ulang** saat ada yang masuk setelah 30 menit sepi atau setelah 24 jam. Ditolak kalau nama database tidak mengandung `demo`. |
 | `TRUST_PROXY` | ❌ | Jumlah proxy di depan server, contoh `1` untuk Nginx atau hosting online. Kosongkan di jaringan sekolah, supaya siswa tidak bisa memalsukan IP. |
 
 ### Akun demo (dari seeder)
@@ -160,7 +167,22 @@ npm run migrateTest   # sekali saja / setiap ada migration baru
 npm test
 ```
 
-Hasil saat ini: 9 file test, 286 test lolos.
+Hasil saat ini: 9 file test, 295 test lolos.
+
+## Deploy demo online
+
+Demo berjalan di [Vercel](https://vercel.com) dengan database [Neon](https://neon.tech), keduanya paket gratis. Server dan client adalah dua project Vercel dari repo yang sama.
+
+1. Buat database Neon yang namanya mengandung `demo`, contoh `exam_guard_demo`.
+2. Buat project Vercel dengan root directory `server`, region yang sama dengan database, lalu isi `DATABASE_URL`, `SECRET_KEY`, `CLIENT_URL` (alamat web demo), `DEMO_MODE=true`, dan `TRUST_PROXY=1`.
+3. Buat project Vercel kedua untuk client, lihat [client/README.md](../client/README.md#deploy).
+
+Setiap ada perubahan di branch `main`, keduanya terpasang otomatis dan migration dijalankan oleh `buildCommand` di `vercel.json`. Data contoh terisi sendiri saat pengunjung pertama masuk.
+
+Vercel menjalankan `app.js` langsung (tanpa `bin/www.js`), tidak bisa menyimpan file, dan tidak cocok untuk socket yang terbuka terus. Karena itu, di versi demo:
+- gambar soal disimpan di tabel `Images`, lewat `helpers/imageStorage.js`
+- halaman Monitor mengambil data tiap 5 detik, tanpa socket
+- file Word yang diimpor maksimal 4,5MB (versi biasa 5MB), karena Vercel menolak kiriman yang lebih besar
 
 ## Panduan jaringan ujian (untuk admin IT)
 
@@ -237,7 +259,7 @@ Body (`Siswa`, `Guru`, atau `Admin`):
 ```json
 { "role": "Siswa" }
 ```
-Response `200` sama seperti `POST /users/login`. `Siswa` selalu mendapat akun baru di kelas X IPA 1, `Guru` dan `Admin` masuk ke akun contoh.
+Response `200` sama seperti `POST /users/login`. `Siswa` selalu mendapat akun baru di kelas X IPA 1, `Guru` dan `Admin` masuk ke akun contoh. Kalau data contoh masih kosong, sudah 30 menit tidak ada yang masuk, atau umurnya lewat 24 jam, semua data diisi ulang dulu.
 
 Error: `400` role tidak dikenal, `404`, `429`.
 
@@ -624,7 +646,7 @@ Response `200`: `{ "message": "Success finish exam", "attempt": { "id": 1, "stat
 
 ### Socket (monitor realtime guru)
 
-Socket memakai URL yang sama dengan server. Akun siswa ditolak.
+Socket memakai URL yang sama dengan server. Akun siswa ditolak. Versi demo online tidak memakai socket.
 
 ```js
 import { io } from 'socket.io-client'

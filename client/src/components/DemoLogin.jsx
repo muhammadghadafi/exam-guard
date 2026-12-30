@@ -90,7 +90,7 @@ export default function DemoLogin({ onSuccess }) {
                 <p className="mt-3 flex items-center gap-2 text-xs text-slate-500" role="status">
                     {isReady ? <span className="size-2 rounded-full bg-emerald-500" /> : <LoaderCircle className="size-3.5 shrink-0 animate-spin" />}
                     {isReady && "Server demo siap."}
-                    {!isReady && (isSlow ? "Server demo sedang dinyalakan, tunggu sekitar 1 menit." : "Menghubungkan ke server demo...")}
+                    {!isReady && (isSlow ? "Server demo sedang dinyalakan, tunggu sebentar." : "Menghubungkan ke server demo...")}
                 </p>
 
                 {/* Pesan error */}

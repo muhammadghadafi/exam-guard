@@ -5,6 +5,7 @@ import api from "../helpers/api";
 import { showNotification } from "../helpers/notification";
 import { formatTime } from "../helpers/formatDate";
 import { socket } from "../socket/socket";
+import isDemo from "../constants/isDemo";
 import Loading from "../components/Loading";
 import EmptyState from "../components/EmptyState";
 import ErrorMessage from "../components/ErrorMessage";
@@ -47,6 +48,17 @@ export default function Monitor() {
 
             const { data } = await api.get(`/exams/${id}/monitor`);
 
+            // versi demo tidak memakai socket, jadi siswa yang baru terkunci dicari dari data terbaru
+            if (isDemo && isRefresh) {
+                data.students.forEach((el) => {
+                    const student = studentsRef.current.find((oldStudent) => oldStudent.id === el.id);
+
+                    if (student && student.attempt?.status !== "locked" && el.attempt?.status === "locked") {
+                        showNotification(`${el.name} terkunci karena keluar halaman.`, "warning");
+                    }
+                });
+            }
+
             setExam(data.exam);
             setStudents(data.students);
         } catch (error) {
@@ -62,6 +74,11 @@ export default function Monitor() {
 
     // Realtime: dengarkan perubahan status siswa lewat socket
     useEffect(() => {
+        // hosting demo tidak cocok untuk socket yang tersambung terus, jadi memakai muat ulang di bawah
+        if (isDemo) {
+            return;
+        }
+
         function handleConnect() {
             setIsConnected(true);
             socket.emit("monitor:join", Number(id));
@@ -108,13 +125,19 @@ export default function Monitor() {
         };
     }, [id]);
 
-    // Kalau socket putus, muat ulang otomatis tiap 30 detik
+    // Kalau socket putus, muat ulang otomatis tiap 30 detik (versi demo tiap 5 detik, selama tab-nya dilihat)
     useEffect(() => {
         if (isConnected) {
             return;
         }
 
-        const timer = setInterval(() => fetchMonitor(true), 30000);
+        const timer = setInterval(() => {
+            if (isDemo && document.hidden) {
+                return;
+            }
+
+            fetchMonitor(true);
+        }, isDemo ? 5000 : 30000);
 
         return () => clearInterval(timer);
     }, [isConnected, id]);
@@ -209,12 +232,13 @@ export default function Monitor() {
                 </div>
                 <div className="flex items-center gap-2">
                     <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${isConnected
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${isConnected || isDemo
                             ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                             : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}
                     >
-                        {isConnected ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
-                        {isConnected ? "Realtime" : "Offline, muat ulang tiap 30 detik"}
+                        {isConnected || isDemo ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
+                        {isConnected && "Realtime"}
+                        {!isConnected && (isDemo ? "Diperbarui tiap 5 detik" : "Offline, muat ulang tiap 30 detik")}
                     </span>
                     <button
                         type="button"

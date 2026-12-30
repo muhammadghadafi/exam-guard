@@ -1,8 +1,9 @@
 process.env.NODE_ENV = 'test'
 
+const fs = require('fs')
 const request = require('supertest')
 const app = require('../app')
-const { sequelize, User, Attempt } = require('../models')
+const { sequelize, Class, User, Attempt, Image } = require('../models')
 const { resetDemo } = require('../services/demoService')
 const { userIds, tokenOf } = require('./seedTest')
 
@@ -10,7 +11,23 @@ const adminToken = tokenOf(userIds.admin)
 const guruToken = tokenOf(userIds.guruSiti)
 const sampleMessage = 'Sample data cannot be changed in demo mode'
 
+const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+
 const demoLogin = (role) => request(app).post('/users/demo-login').send({ role })
+
+// ujian milik pengunjung, supaya soalnya boleh ditambah dan dihapus
+const createVisitorExam = async () => {
+    const response = await request(app).post('/exams').set('Authorization', guruToken).send({
+        title: 'Ujian Pengunjung',
+        subjectId: 1,
+        duration: 30,
+        startTime: new Date(Date.now() + 60 * 60 * 1000),
+        endTime: new Date(Date.now() + 2 * 60 * 60 * 1000),
+        classIds: [2]
+    })
+
+    return response.body.exam.id
+}
 
 beforeAll(async () => {
     process.env.DEMO_MODE = 'true'
@@ -50,6 +67,14 @@ describe('DEMO_MODE off', () => {
         const response = await request(app).put('/classes/1').set('Authorization', adminToken).send({ name: 'X IPA 9' })
 
         expect(response.status).toBe(200)
+    })
+
+    test('pictures are not read from the database', async () => {
+        await Image.create({ fileName: 'contoh.png', data: image })
+
+        const response = await request(app).get('/uploads/contoh.png')
+
+        expect(response.status).toBe(401)
     })
 })
 
@@ -156,15 +181,8 @@ describe('Visitor can use the features', () => {
     })
 
     test('guru can create an exam and add a question', async () => {
-        const created = await request(app).post('/exams').set('Authorization', guruToken).send({
-            title: 'Ujian Pengunjung',
-            subjectId: 1,
-            duration: 30,
-            startTime: new Date(Date.now() + 60 * 60 * 1000),
-            endTime: new Date(Date.now() + 2 * 60 * 60 * 1000),
-            classIds: [2]
-        })
-        const question = await request(app).post(`/exams/${created.body.exam.id}/questions`).set('Authorization', guruToken).send({ type: 'essay', text: 'Soal pengunjung', point: 5 })
+        const examId = await createVisitorExam()
+        const question = await request(app).post(`/exams/${examId}/questions`).set('Authorization', guruToken).send({ type: 'essay', text: 'Soal pengunjung', point: 5 })
         const remove = await request(app).delete(`/questions/${question.body.question.id}`).set('Authorization', guruToken)
 
         expect(question.status).toBe(201)
@@ -185,6 +203,133 @@ describe('Visitor can use the features', () => {
 
         expect(score.status).toBe(200)
         expect(score.body.attemptScore).toBeGreaterThan(pending.score)
+    })
+})
+
+describe('Pictures in demo mode', () => {
+    let examId = null
+    let filesBefore = 0
+
+    beforeAll(async () => {
+        examId = await createVisitorExam()
+        filesBefore = fs.readdirSync('uploads').length
+    })
+
+    afterAll(() => {
+        expect(fs.readdirSync('uploads').length).toBe(filesBefore)
+    })
+
+    test('saved in the database, replaced, then deleted with the question', async () => {
+        const created = await request(app).post(`/exams/${examId}/questions`).set('Authorization', guruToken)
+            .field('type', 'essay').field('text', 'Soal bergambar').field('point', 5)
+            .attach('image', image, { filename: 'gambar.png', contentType: 'image/png' })
+        const { id, imgUrl } = created.body.question
+
+        const opened = await request(app).get(imgUrl)
+        expect(opened.status).toBe(200)
+        expect(opened.headers['content-type']).toBe('image/png')
+        expect(opened.body.equals(image)).toBe(true)
+
+        const edited = await request(app).put(`/questions/${id}`).set('Authorization', guruToken)
+            .field('type', 'essay').field('text', 'Soal bergambar').field('point', 5)
+            .attach('image', image, { filename: 'baru.webp', contentType: 'image/webp' })
+        const newImgUrl = edited.body.question.imgUrl
+        expect((await request(app).get(imgUrl)).status).toBe(404)
+        expect((await request(app).get(newImgUrl)).headers['content-type']).toBe('image/webp')
+
+        await request(app).delete(`/questions/${id}`).set('Authorization', guruToken)
+        expect((await request(app).get(newImgUrl)).status).toBe(404)
+    })
+
+    test('failed save leaves no picture behind', async () => {
+        const totalBefore = await Image.count()
+        const response = await request(app).post(`/exams/${examId}/questions`).set('Authorization', guruToken)
+            .field('type', 'essay').field('text', '').field('point', 5)
+            .attach('image', image, { filename: 'gambar.png', contentType: 'image/png' })
+
+        expect(response.status).toBe(400)
+        expect(await Image.count()).toBe(totalBefore)
+    })
+
+    test('pictures from Word and from the preview page can be imported', async () => {
+        const word = fs.readFileSync(`${__dirname}/files/soal-contoh.docx`)
+        const preview = await request(app).post(`/exams/${examId}/questions/import/preview`).set('Authorization', guruToken).attach('document', word, 'soal.docx')
+        const upload = await request(app).post(`/exams/${examId}/questions/import/image`).set('Authorization', guruToken).attach('image', image, { filename: 'grafik.png', contentType: 'image/png' })
+        const fromWord = preview.body.questions.find((el) => el.imgUrl)
+
+        expect((await request(app).get(fromWord.imgUrl)).status).toBe(200)
+
+        const saved = await request(app).post(`/exams/${examId}/questions/import`).set('Authorization', guruToken).send({
+            questions: [fromWord, { type: 'essay', text: 'Perhatikan grafik!', point: 5, imgUrl: upload.body.imgUrl }]
+        })
+        const list = await request(app).get(`/exams/${examId}/questions`).set('Authorization', guruToken)
+
+        expect(saved.status).toBe(201)
+        expect(list.body.questions.map((el) => el.imgUrl)).toEqual([fromWord.imgUrl, upload.body.imgUrl])
+    })
+})
+
+describe('Sample data is refilled when a visitor comes in', () => {
+    // buat kelas contoh pertama seolah-olah diisi & terakhir dikunjungi sekian menit lalu
+    const setAge = (createdMinutes, visitedMinutes) => sequelize.query('UPDATE "Classes" SET "createdAt" = :createdAt, "updatedAt" = :updatedAt WHERE id = 1', {
+        replacements: {
+            createdAt: new Date(Date.now() - createdMinutes * 60 * 1000),
+            updatedAt: new Date(Date.now() - visitedMinutes * 60 * 1000)
+        }
+    })
+
+    const isStillLoggedIn = async (login) => {
+        const response = await request(app).get('/student/exams').set('Authorization', `Bearer ${login.body.access_token}`)
+
+        return response.status === 200
+    }
+
+    test('kept while visitors keep coming', async () => {
+        const visitor = await demoLogin('Siswa')
+        await setAge(23 * 60, 29)
+        await demoLogin('Guru')
+
+        expect(await isStillLoggedIn(visitor)).toBe(true)
+
+        // kunjungan barusan dicatat, jadi hitungan 30 menitnya mulai lagi
+        const sample = await Class.findByPk(1)
+        expect(Date.now() - sample.updatedAt).toBeLessThan(60 * 1000)
+    })
+
+    test.each([['30 quiet minutes', 40, 31], ['24 hours', 25 * 60, 1]])('refilled after %s', async (name, createdMinutes, visitedMinutes) => {
+        const visitor = await demoLogin('Siswa')
+        await setAge(createdMinutes, visitedMinutes)
+        const guru = await demoLogin('Guru')
+
+        expect(guru.status).toBe(200)
+        expect(await isStillLoggedIn(visitor)).toBe(false)
+        expect(await User.count()).toBe(22)
+        expect(await Image.count()).toBe(0)
+    })
+
+    test('empty database, visitors at the same time → everyone can use it', async () => {
+        await sequelize.query('TRUNCATE "Classes", "Users", "Subjects" RESTART IDENTITY CASCADE')
+
+        const logins = await Promise.all([demoLogin('Siswa'), demoLogin('Siswa'), demoLogin('Siswa'), demoLogin('Guru')])
+
+        expect(logins.map((el) => el.status)).toEqual([200, 200, 200, 200])
+        expect(await isStillLoggedIn(logins[0])).toBe(true)
+        expect(await isStillLoggedIn(logins[1])).toBe(true)
+        expect(await isStillLoggedIn(logins[2])).toBe(true)
+        expect(await User.count()).toBe(25)
+    })
+
+    test('login is refused when the database is not for demo', async () => {
+        const { database } = sequelize.config
+        sequelize.config.database = 'ujian_db'
+        const log = jest.spyOn(console, 'log').mockImplementation(() => {})
+
+        const response = await demoLogin('Admin')
+
+        log.mockRestore()
+        sequelize.config.database = database
+        expect(response.status).toBe(500)
+        expect(response.body).not.toHaveProperty('access_token')
     })
 })
 

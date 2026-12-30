@@ -77,7 +77,7 @@ Buka http://localhost:5173.
 | Nama | Keterangan |
 |---|---|
 | `VITE_BASE_URL` | Alamat server. Kosongkan supaya otomatis memakai alamat yang sama dengan web di port 3000 (`localhost:3000` di laptop, `IP-laptop:3000` di HP). Isi saat deploy, contoh `https://api.sekolah.sch.id`. |
-| `VITE_DEMO_MODE` | Isi `true` hanya untuk demo online: halaman login punya tombol masuk tanpa password, dan token ujian langsung terisi. Server juga harus `DEMO_MODE=true`. |
+| `VITE_DEMO_MODE` | Isi `true` hanya untuk demo online: halaman login punya tombol masuk tanpa password, token ujian langsung terisi, dan halaman Monitor diperbarui tiap 5 detik tanpa socket. Server juga harus `DEMO_MODE=true`. |
 
 Nilai `VITE_...` ikut tertanam di hasil build dan bisa dilihat siapa saja, jadi jangan pernah isi dengan secret.
 
@@ -106,3 +106,4 @@ Catatan:
 - Build dengan `VITE_BASE_URL` berisi alamat server production, lalu upload folder `dist/` (Vercel, Netlify, atau web server sekolah).
 - Semua route harus diarahkan ke `index.html` supaya refresh di halaman selain `/` tidak 404. Untuk Vercel sudah diatur di `vercel.json`.
 - Tambahkan alamat client ke `CLIENT_URL` di server.
+- Demo online: project Vercel dengan root directory `client`, `VITE_DEMO_MODE=true`, dan `VITE_BASE_URL` berisi alamat server demo. Cara memasang servernya ada di [server/README.md](../server/README.md#deploy-demo-online).

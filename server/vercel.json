@@ -1,0 +1,9 @@
+{
+    "regions": ["sin1"],
+    "buildCommand": "npx sequelize-cli db:migrate --env production",
+    "git": {
+        "deploymentEnabled": {
+            "development": false
+        }
+    }
+}

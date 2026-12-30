@@ -205,7 +205,7 @@ export default function Login() {
 
                         <p className="mt-6 text-center text-xs text-slate-500">
                             {isDemo
-                                ? "Tips: buka Siswa di HP dan Guru di laptop. Waktu siswa keluar dari halaman ujian, halaman Monitor guru langsung berubah."
+                                ? "Tips: buka Siswa di HP dan Guru di laptop. Waktu siswa keluar dari halaman ujian, halaman Monitor guru ikut berubah."
                                 : "Lupa password? Hubungi guru informatika."}
                         </p>
                     </div>
