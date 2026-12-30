@@ -97,7 +97,7 @@ export default function ImportUsers() {
 
     return (
         <>
-            <title>Import Siswa · Ujian Online</title>
+            <title>Import Siswa · Exam Guard</title>
             <div className="mx-auto max-w-3xl">
                 <Link to="/users" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-primary-700 dark:text-slate-400 dark:hover:text-primary-300">
                     <ArrowLeft className="size-4" />

@@ -32,8 +32,8 @@ export default function Navbar() {
             <div className="flex items-center gap-3">
                 <img src="/favicon.svg" alt="" className="size-9" />
                 <div className="leading-tight">
-                    <p className="text-sm font-bold text-primary-800 dark:text-primary-200">Ujian Online</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">SMA Keluarga Universal</p>
+                    <p className="text-sm font-bold text-primary-800 dark:text-primary-200">Exam Guard</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Ujian Online</p>
                 </div>
             </div>
         </>

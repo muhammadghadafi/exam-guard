@@ -102,7 +102,7 @@ export default function StudentExams() {
 
     return (
         <>
-            <title>Daftar Ujian · Ujian Online</title>
+            <title>Daftar Ujian · Exam Guard</title>
             {/* Sapaan */}
             <section className="mb-6 rounded-3xl bg-primary-800 p-6 text-white">
                 <p className="text-sm text-primary-200">Selamat datang,</p>

@@ -462,7 +462,7 @@ export default function ExamRoom() {
 
     return (
         <>
-            <title>{`${exam?.title || "Ujian"} · Ujian Online`}</title>
+            <title>{`${exam?.title || "Ujian"} · Exam Guard`}</title>
             <div className="min-h-screen bg-slate-50 pb-28 select-none lg:pb-10">
                 {/* Header */}
                 <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">

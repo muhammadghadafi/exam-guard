@@ -45,7 +45,7 @@ export default function AddUser() {
 
     return (
         <>
-            <title>Tambah Pengguna · Ujian Online</title>
+            <title>Tambah Pengguna · Exam Guard</title>
             <div className="mx-auto max-w-2xl">
                 <Link to="/users" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-primary-700 dark:text-slate-400 dark:hover:text-primary-300">
                     <ArrowLeft className="size-4" />

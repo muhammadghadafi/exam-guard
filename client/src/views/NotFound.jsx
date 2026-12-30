@@ -4,7 +4,7 @@ import { House } from "lucide-react";
 export default function NotFound() {
     return (
         <>
-            <title>Halaman tidak ditemukan · Ujian Online</title>
+            <title>Halaman tidak ditemukan · Exam Guard</title>
             <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-center">
                 <div className="max-w-md">
                     <p className="font-mono text-8xl font-bold text-primary-200 sm:text-9xl">404</p>

@@ -53,7 +53,7 @@ export default function AddExam() {
 
     return (
         <>
-            <title>Buat Ujian · Ujian Online</title>
+            <title>Buat Ujian · Exam Guard</title>
             <div className="mx-auto max-w-3xl">
                 <Link to="/exams" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-primary-700 dark:text-slate-400 dark:hover:text-primary-300">
                     <ArrowLeft className="size-4" />

@@ -1,6 +1,6 @@
-# Ujian Online SMA Keluarga Universal (Server)
+# Exam Guard (Server)
 
-REST API untuk aplikasi ujian online (CBT) SMA Keluarga Universal yang dikerjakan siswa lewat HP, dengan fokus **anti-curang**.
+REST API untuk Exam Guard, aplikasi ujian online (CBT) yang dikerjakan siswa lewat HP, dengan fokus **anti-curang**.
 
 - Siswa yang keluar dari halaman ujian (pindah tab atau aplikasi, keluar fullscreen) tercatat sebagai pelanggaran. Setelah batas tertentu, ujiannya **terkunci otomatis**.
 - Ujian hanya bisa dimulai dengan **token 6 huruf yang berganti tiap 15 menit**, yang ditulis pengawas di papan.

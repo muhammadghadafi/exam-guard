@@ -114,7 +114,7 @@ export default function AttemptDetail() {
 
     return (
         <>
-            <title>{`Jawaban ${student?.name || "Siswa"} · Ujian Online`}</title>
+            <title>{`Jawaban ${student?.name || "Siswa"} · Exam Guard`}</title>
             <Link to={`/exams/${exam.id}/results`} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-primary-700 dark:text-slate-400 dark:hover:text-primary-300">
                 <ArrowLeft className="size-4" />
                 Hasil ujian

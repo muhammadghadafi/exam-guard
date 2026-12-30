@@ -251,7 +251,7 @@ export default function ImportQuestions() {
 
     return (
         <>
-            <title>Import Soal dari Word · Ujian Online</title>
+            <title>Import Soal dari Word · Exam Guard</title>
             <div className="mx-auto max-w-3xl">
                 <Link to={`/exams/${id}`} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-primary-700 dark:text-slate-400 dark:hover:text-primary-300">
                     <ArrowLeft className="size-4" />

@@ -80,7 +80,7 @@ export default function Login() {
 
     return (
         <>
-            <title>Masuk · Ujian Online</title>
+            <title>Masuk · Exam Guard</title>
             <div className="flex min-h-screen bg-slate-50">
                 {/* Panel kiri (desktop) */}
                 <aside className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-primary-900 p-12 text-white lg:flex">
@@ -90,8 +90,8 @@ export default function Login() {
                     <div className="relative flex items-center gap-3">
                         <img src="/favicon.svg" alt="" className="size-11" />
                         <div className="leading-tight">
-                            <p className="font-bold">Ujian Online</p>
-                            <p className="text-sm text-primary-200">SMA Keluarga Universal</p>
+                            <p className="font-bold">Exam Guard</p>
+                            <p className="text-sm text-primary-200">Ujian Online</p>
                         </div>
                     </div>
 
@@ -115,7 +115,7 @@ export default function Login() {
                         </ul>
                     </div>
 
-                    <p className="relative text-xs text-primary-300">© {currentYear} SMA Keluarga Universal</p>
+                    <p className="relative text-xs text-primary-300">© {currentYear} Exam Guard</p>
                 </aside>
 
                 {/* Form login */}
@@ -124,8 +124,8 @@ export default function Login() {
                         {/* Logo (HP) */}
                         <div className="mb-8 flex flex-col items-center text-center lg:hidden">
                             <img src="/favicon.svg" alt="" className="size-16" />
-                            <p className="mt-3 text-lg font-bold text-primary-800">Ujian Online</p>
-                            <p className="text-sm text-slate-500">SMA Keluarga Universal</p>
+                            <p className="mt-3 text-lg font-bold text-primary-800">Exam Guard</p>
+                            <p className="text-sm text-slate-500">Ujian Online</p>
                         </div>
 
                         <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">

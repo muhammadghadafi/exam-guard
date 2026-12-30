@@ -1,6 +1,6 @@
-# Ujian Online SMA Keluarga Universal (Client)
+# Exam Guard (Client)
 
-Tampilan web untuk aplikasi ujian online (CBT) SMA Keluarga Universal. Siswa mengerjakan ujian dari HP lewat WiFi sekolah, guru membuat soal dan memantau ujian secara realtime, admin mengelola akun.
+Tampilan web Exam Guard, aplikasi ujian online (CBT) untuk sekolah. Siswa mengerjakan ujian dari HP lewat WiFi sekolah, guru membuat soal dan memantau ujian secara realtime, admin mengelola akun.
 
 API dan dokumentasi endpoint ada di [server/README.md](../server/README.md).
 

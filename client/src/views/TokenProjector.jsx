@@ -88,7 +88,7 @@ export default function TokenProjector() {
 
     return (
         <>
-            <title>{`Token ${exam?.title || "Ujian"} · Ujian Online`}</title>
+            <title>{`Token ${exam?.title || "Ujian"} · Exam Guard`}</title>
             <div className="relative flex min-h-screen flex-col overflow-hidden bg-primary-950 text-white">
                 <div className="pointer-events-none absolute -top-40 -right-40 size-[32rem] rounded-full bg-primary-700/30 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-40 -left-40 size-[32rem] rounded-full bg-accent-500/10 blur-3xl" />

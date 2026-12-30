@@ -1,8 +1,8 @@
-# Exam Guard: Ujian Online SMA Keluarga Universal
+# Exam Guard: Ujian Online Anti-Curang
 
 [![CI](https://github.com/muhammadghadafi/exam-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammadghadafi/exam-guard/actions/workflows/ci.yml)
 
-Aplikasi ujian online (CBT) untuk SMA Keluarga Universal. Siswa mengerjakan ujian dari HP lewat WiFi sekolah, dengan pengawasan anti-curang otomatis. Guru membuat soal, membagikan token, dan memantau ujian secara realtime. Admin (guru informatika) mengelola akun siswa per kelas lewat Excel.
+Aplikasi ujian online (CBT) untuk sekolah. Siswa mengerjakan ujian dari HP lewat WiFi sekolah, dengan pengawasan anti-curang otomatis. Guru membuat soal, membagikan token, dan memantau ujian secara realtime. Admin (guru informatika) mengelola akun siswa per kelas lewat Excel.
 
 ## Fitur utama
 

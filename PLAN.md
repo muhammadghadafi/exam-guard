@@ -1,7 +1,7 @@
-# PLAN: Server Ujian Online SMA Keluarga Universal
+# PLAN: Server Exam Guard
 
 ## Ide project
-Aplikasi ujian online (CBT) untuk siswa SMA Keluarga Universal, dipakai dari HP. Fokus utama: **anti-curang**.
+Aplikasi ujian online (CBT) untuk siswa SMA, dipakai dari HP. Fokus utama: **anti-curang**.
 Web tidak bisa mengendalikan HP siswa, jadi strateginya **deteksi + tindak** secara berlapis:
 
 1. Deteksi keluar web (pindah tab / aplikasi lain / keluar fullscreen) → dicatat sebagai pelanggaran + peringatan (client + server).

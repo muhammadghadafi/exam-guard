@@ -111,7 +111,7 @@ export default function Subjects() {
 
     return (
         <>
-            <title>Mata Pelajaran · Ujian Online</title>
+            <title>Mata Pelajaran · Exam Guard</title>
             {/* Header */}
             <div className="mb-6">
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Mata Pelajaran</h1>
