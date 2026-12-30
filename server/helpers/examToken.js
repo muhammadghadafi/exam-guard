@@ -24,4 +24,16 @@ const isTokenExpired = (exam) => {
     return Date.now() - new Date(exam.tokenUpdatedAt).getTime() >= tokenDuration
 }
 
-module.exports = { generateToken, isTokenExpired, tokenDuration }
+// token dibuat ulang otomatis kalau sudah lewat 15 menit
+const refreshToken = async (exam) => {
+    if (isTokenExpired(exam)) {
+        await exam.update({
+            token: generateToken(),
+            tokenUpdatedAt: new Date()
+        })
+    }
+
+    return exam.token
+}
+
+module.exports = { generateToken, isTokenExpired, refreshToken, tokenDuration }

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { ChevronLeft, ChevronRight, CircleCheck, CloudAlert, CloudCheck, Flag, LayoutGrid, LoaderCircle, Lock, Maximize, ShieldAlert, TriangleAlert, X } from "lucide-react";
 import api from "../helpers/api";
 import baseUrl from "../constants/baseUrl";
+import isDemo from "../constants/isDemo";
 import { showNotification } from "../helpers/notification";
 import Button from "../components/Button";
 import Loading from "../components/Loading";
@@ -26,6 +27,7 @@ const messages = {
 export default function ExamRoom() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const user = JSON.parse(localStorage.getItem("user") || "null");
     const [attempt, setAttempt] = useState(null);
     const [exam, setExam] = useState(null);
     const [questions, setQuestions] = useState([]);
@@ -75,7 +77,7 @@ export default function ExamRoom() {
         }
 
         if (!error.response) {
-            return "Koneksi terputus. Pastikan HP tetap tersambung ke WiFi sekolah.";
+            return isDemo ? "Koneksi terputus. Periksa internet kamu, lalu coba lagi." : "Koneksi terputus. Pastikan HP tetap tersambung ke WiFi sekolah.";
         }
 
         return messages[message] || message || fallbackMessage;
@@ -392,6 +394,11 @@ export default function ExamRoom() {
                         </div>
                         <h1 className="text-2xl font-bold">Ujian selesai</h1>
                         <p className="mt-2 text-primary-100">Jawabanmu sudah tersimpan. Nilai akan diumumkan oleh guru.</p>
+                        {isDemo && (
+                            <p className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-sm text-primary-50">
+                                Versi demo: keluar, lalu masuk sebagai Guru. Jawaban dan nilai <b>{user?.name}</b> ada di halaman Hasil.
+                            </p>
+                        )}
                         <Button
                             buttonName="Kembali ke daftar ujian"
                             type="button"
@@ -416,6 +423,11 @@ export default function ExamRoom() {
                         <p className="mt-2 text-red-100">
                             Kamu terlalu sering keluar dari halaman ujian. Hubungi guru pengawas untuk membuka kunci, lalu tekan Cek lagi.
                         </p>
+                        {isDemo && (
+                            <p className="mt-5 rounded-xl bg-white/15 px-4 py-3 text-sm">
+                                Versi demo: buka web ini di perangkat lain atau jendela incognito, masuk sebagai Guru, lalu buka kunci <b>{user?.name}</b> di halaman Monitor.
+                            </p>
+                        )}
                         <div className="mt-8 space-y-2">
                             <Button
                                 buttonName="Cek lagi"

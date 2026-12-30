@@ -1,7 +1,7 @@
 const { Op } = require('sequelize')
 const { sequelize, Exam, ExamClass, Class, Subject, User, Question, Attempt } = require('../models')
 const { getPagination } = require('../helpers/pagination')
-const { generateToken, isTokenExpired, tokenDuration } = require('../helpers/examToken')
+const { refreshToken, tokenDuration } = require('../helpers/examToken')
 
 // cek classIds dari body: wajib array, tidak kosong, dan semua kelasnya ada
 const checkClassIds = async (classIds) => {
@@ -204,18 +204,11 @@ class ExamController {
         try {
             const { id } = req.params
             const exam = await Exam.findByPk(id)
-
-            // token dibuat ulang otomatis kalau sudah lewat 15 menit
-            if (isTokenExpired(exam)) {
-                await exam.update({
-                    token: generateToken(),
-                    tokenUpdatedAt: new Date()
-                })
-            }
+            const token = await refreshToken(exam)
 
             res.status(200).json({
                 message: `Success read token for exam with id ${id}`,
-                token: exam.token,
+                token,
                 expiredAt: new Date(new Date(exam.tokenUpdatedAt).getTime() + tokenDuration)
             })
         } catch (err) {

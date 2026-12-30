@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { CalendarClock, ClipboardList, Clock, KeyRound, Lock, Play, RotateCw } from "lucide-react";
 import api from "../helpers/api";
+import isDemo from "../constants/isDemo";
 import { showNotification } from "../helpers/notification";
 import { formatDate } from "../helpers/formatDate";
 import Button from "../components/Button";
@@ -40,10 +41,16 @@ export default function StudentExams() {
             const { data } = await api.get("/student/exams");
 
             setExams(data.exams);
+
+            // versi demo: token dikirim server, jadi langsung diisikan
+            if (isDemo) {
+                setTokens(Object.fromEntries(data.exams.map((exam) => [exam.id, exam.token || ""])));
+            }
         } catch (error) {
             const message = error.response?.data?.message;
+            const offlineMessage = isDemo ? "Tidak bisa terhubung ke server demo. Tunggu sebentar, lalu coba lagi." : "Tidak bisa terhubung ke server. Pastikan HP tersambung ke WiFi sekolah.";
 
-            setError(error.response ? messages[message] || message || "Gagal memuat ujian." : "Tidak bisa terhubung ke server. Pastikan HP tersambung ke WiFi sekolah.");
+            setError(error.response ? messages[message] || message || "Gagal memuat ujian." : offlineMessage);
         } finally {
             setLoading(false);
         }
@@ -81,6 +88,13 @@ export default function StudentExams() {
         } catch (error) {
             const message = error.response?.data?.message;
 
+            // versi demo: token sudah berganti, ambil dan isikan yang baru
+            if (isDemo && message === "Invalid or expired token") {
+                showNotification("Token sudah berganti dan diisi ulang. Tekan Mulai sekali lagi.", "warning");
+                fetchExams();
+                return;
+            }
+
             showNotification(error.response ? messages[message] || message || "Gagal memulai ujian." : "Tidak bisa terhubung ke server.");
         } finally {
             setStartingId(null);
@@ -108,7 +122,9 @@ export default function StudentExams() {
                 <p className="text-sm text-primary-200">Selamat datang,</p>
                 <h1 className="mt-0.5 text-2xl font-bold">{user?.name}</h1>
                 <p className="mt-3 text-sm text-primary-100">
-                    Minta token ke pengawas, lalu masukkan di ujian yang sedang berlangsung. Jangan keluar dari halaman ujian sampai selesai.
+                    {isDemo
+                        ? "Versi demo: token sudah terisi, tinggal tekan Mulai. Di sekolah, token dibagikan pengawas di depan kelas."
+                        : "Minta token ke pengawas, lalu masukkan di ujian yang sedang berlangsung. Jangan keluar dari halaman ujian sampai selesai."}
                 </p>
             </section>
 

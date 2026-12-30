@@ -1,5 +1,5 @@
 const { sequelize, Exam, Class, Subject, User, Question, Attempt, Answer, Violation } = require('../models')
-const { isTokenExpired } = require('../helpers/examToken')
+const { isTokenExpired, refreshToken } = require('../helpers/examToken')
 const { shuffleArray } = require('../helpers/shuffle')
 const { getDeadline, finishAttempt } = require('../services/scoreService')
 const { emitAttemptUpdate } = require('../utils/socket')
@@ -76,6 +76,14 @@ class StudentController {
                     attempt: el.Attempts[0] || null
                 }
             })
+
+            // versi demo: tidak ada pengawas yang membagikan token, jadi token ikut dikirim ke siswa
+            if (process.env.DEMO_MODE === 'true') {
+                for (const el of result.filter((exam) => exam.examStatus === 'open' && !exam.attempt)) {
+                    const exam = await Exam.findByPk(el.id)
+                    el.token = await refreshToken(exam)
+                }
+            }
 
             res.status(200).json({
                 message: 'Success read exams',

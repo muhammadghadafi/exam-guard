@@ -18,7 +18,7 @@ Aplikasi ujian online (CBT) untuk sekolah. Siswa mengerjakan ujian dari HP lewat
 
 | Folder | Isi |
 |---|---|
-| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (263 test) |
+| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (286 test) |
 | [`client/`](client/README.md) | Web: React 19, Vite, Tailwind CSS v4, React Router, Recharts, KaTeX, PWA |
 | `PLAN.md` | Rencana dan checklist pengerjaan |
 
@@ -44,6 +44,16 @@ npm run dev                      # http://localhost:5173
 ```
 
 Akun demo: `admin` / `admin123`, guru `siti.rahmawati` / `guru123`, siswa `2024001` / `siswa123`.
+
+## Versi demo online
+
+Untuk mencoba aplikasi tanpa memasang apa pun. Diaktifkan dengan `DEMO_MODE=true` di server dan `VITE_DEMO_MODE=true` di client. Untuk ujian sungguhan, keduanya dikosongkan.
+
+- Masuk sebagai Siswa, Guru, atau Admin dengan satu klik, tanpa password.
+- Setiap pengunjung yang memilih Siswa mendapat akun baru, dan token ujiannya langsung terisi.
+- Data contoh tidak bisa diubah atau dihapus. Pengunjung tetap bisa membuat datanya sendiri.
+- Semua data kembali seperti semula setiap server menyala dan setiap 24 jam.
+- Server demo menolak menyala kalau nama databasenya tidak mengandung kata `demo`, supaya data asli tidak terhapus.
 
 ## Hari ujian di sekolah
 

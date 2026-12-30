@@ -1,0 +1,69 @@
+[
+    {
+        "name": "Jihan Safitri", "username": "2024004", "status": "finished",
+        "startedAgo": 118, "workMinutes": 47,
+        "answers": ["B", "C", "B", "C", "C", "Keliling = 2 x (p + l)\n40 = 2 x (12 + l)\n20 = 12 + l\nl = 8 cm\n\nLuas = p x l = 12 x 8 = 96 cm²"],
+        "essayScore": 10,
+        "violations": []
+    },
+    {
+        "name": "Kevin Mahardika", "username": "2024005", "status": "finished",
+        "startedAgo": 116, "workMinutes": 58,
+        "answers": ["B", "C", "B", "C", "A", "Lebar = 20 - 12 = 8 cm. Luas = 12 x 8 = 96 cm²."],
+        "essayScore": 9,
+        "violations": [{ "type": "blur", "minute": 21 }]
+    },
+    {
+        "name": "Laras Ayuningtyas", "username": "2024006", "status": "finished",
+        "startedAgo": 117, "workMinutes": 62,
+        "answers": ["B", "C", "B", "C", "C", "Lebarnya 8 cm, luasnya 96."],
+        "essayScore": 6.5,
+        "violations": []
+    },
+    {
+        "name": "Mutiara Handayani", "username": "2024007", "status": "finished",
+        "startedAgo": 115, "workMinutes": 71,
+        "answers": ["B", "C", "D", "C", "C", "Setengah keliling = 40 : 2 = 20 cm, jadi lebarnya 20 - 12 = 8 cm.\nLuas = panjang x lebar = 12 x 8 = 96 cm²."],
+        "essayScore": null,
+        "violations": []
+    },
+    {
+        "name": "Nanda Prasetyo", "username": "2024008", "status": "finished",
+        "startedAgo": 119, "workMinutes": 64,
+        "answers": ["B", "D", "B", "A", "C", "Luas = 40 x 12 = 480 cm²"],
+        "essayScore": 1,
+        "violations": [{ "type": "tab", "minute": 18 }, { "type": "blur", "minute": 40 }]
+    },
+    {
+        "name": "Okta Ramadhan", "username": "2024009", "status": "finished",
+        "startedAgo": 114, "workMinutes": 55,
+        "answers": ["B", "C", "B", "C", "C", "40 = 2p + 2l\n40 = 24 + 2l\nl = 8 cm\nL = 12 x 8 = 96 cm²"],
+        "essayScore": null,
+        "violations": []
+    },
+    {
+        "name": "Putri Maharani", "username": "2024010", "status": "finished",
+        "startedAgo": 112, "workMinutes": 66,
+        "answers": ["B", "C", "A", "C", "C", "l = (40 - 2 x 12) : 2 = 8 cm\nLuas = 12 x 8 = 96 cm"],
+        "essayScore": 8,
+        "violations": []
+    },
+    {
+        "name": "Rizky Firmansyah", "username": "2024011", "status": "locked",
+        "startedAgo": 21,
+        "answers": ["B", "C", null, null, null, null],
+        "violations": [{ "type": "tab", "minute": 4 }, { "type": "fullscreen", "minute": 9 }, { "type": "tab", "minute": 13 }]
+    },
+    {
+        "name": "Salma Azzahra", "username": "2024012", "status": "ongoing",
+        "startedAgo": 19,
+        "answers": ["B", "C", "B", "C", null, null],
+        "violations": [{ "type": "blur", "minute": 7 }]
+    },
+    {
+        "name": "Teguh Wibowo", "username": "2024013", "status": "ongoing",
+        "startedAgo": 12,
+        "answers": ["B", "C", null, null, null, null],
+        "violations": []
+    }
+]

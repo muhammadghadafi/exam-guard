@@ -42,14 +42,14 @@ React 19, Vite, React Router, Tailwind CSS v4, axios, socket.io-client, lucide-r
 src/
 ├── main.jsx  App.jsx  index.css
 ├── assets/      silentVideo.mp4
-├── constants/   baseUrl.js
+├── constants/   baseUrl.js, isDemo.js
 ├── helpers/     api.js, notification.js, formatDate.js, downloadFile.js
 ├── contexts/    initialContext.js, ThemeProvider.jsx
 ├── socket/      socket.js
 ├── views/       halaman (Login, BaseLayout, Users, Exams, ExamRoom, Monitor, Results, NotFound, ...)
 └── components/  Navbar, Button, Loading, EmptyState, ErrorMessage, ConfirmModal, Pagination,
                  StatusBadge, UserForm, ExamForm, QuestionForm, MathText, Timer, QuestionNav, ScoreChart,
-                 SilentVideo
+                 SilentVideo, DemoLogin
 ```
 
 ## Menjalankan di lokal
@@ -77,6 +77,7 @@ Buka http://localhost:5173.
 | Nama | Keterangan |
 |---|---|
 | `VITE_BASE_URL` | Alamat server. Kosongkan supaya otomatis memakai alamat yang sama dengan web di port 3000 (`localhost:3000` di laptop, `IP-laptop:3000` di HP). Isi saat deploy, contoh `https://api.sekolah.sch.id`. |
+| `VITE_DEMO_MODE` | Isi `true` hanya untuk demo online: halaman login punya tombol masuk tanpa password, dan token ujian langsung terisi. Server juga harus `DEMO_MODE=true`. |
 
 Nilai `VITE_...` ikut tertanam di hasil build dan bisa dilihat siapa saja, jadi jangan pernah isi dengan secret.
 
@@ -103,5 +104,5 @@ Catatan:
 ## Deploy
 
 - Build dengan `VITE_BASE_URL` berisi alamat server production, lalu upload folder `dist/` (Vercel, Netlify, atau web server sekolah).
-- Atur rewrite semua route ke `index.html` supaya refresh di halaman selain `/` tidak 404.
+- Semua route harus diarahkan ke `index.html` supaya refresh di halaman selain `/` tidak 404. Untuk Vercel sudah diatur di `vercel.json`.
 - Tambahkan alamat client ke `CLIENT_URL` di server.

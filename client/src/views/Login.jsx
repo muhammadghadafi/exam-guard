@@ -2,15 +2,17 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { Eye, EyeOff, LockKeyhole, LogIn, ShieldCheck, Timer, User, Wifi } from "lucide-react";
 import api from "../helpers/api";
+import isDemo from "../constants/isDemo";
 import { showNotification } from "../helpers/notification";
 import Button from "../components/Button";
+import DemoLogin from "../components/DemoLogin";
 
 const currentYear = new Date().getFullYear();
 
 const features = [
     { icon: ShieldCheck, text: "Pengawasan otomatis saat ujian berlangsung" },
     { icon: Timer, text: "Waktu dan jawaban tersimpan otomatis" },
-    { icon: Wifi, text: "Berjalan di WiFi sekolah tanpa internet" }
+    { icon: Wifi, text: "Bisa dipakai lewat WiFi sekolah tanpa internet" }
 ];
 
 export default function Login() {
@@ -38,7 +40,16 @@ export default function Login() {
         });
     }
 
-    // Login lalu simpan token + data user
+    // Simpan token + data user, lalu buka halaman awal
+    function handleSuccess(data) {
+        localStorage.setItem("token", data.access_token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+
+        showNotification(`Selamat datang, ${data.user.name}!`, "success");
+        navigate("/", { replace: true });
+    }
+
+    // Login dengan username dan password
     async function handleLogin(e) {
         e.preventDefault();
 
@@ -56,16 +67,12 @@ export default function Login() {
                 password: form.password
             });
 
-            localStorage.setItem("token", data.access_token);
-            localStorage.setItem("user", JSON.stringify(data.user));
-
-            showNotification(`Selamat datang, ${data.user.name}!`, "success");
-            navigate("/", { replace: true });
+            handleSuccess(data);
         } catch (error) {
             const status = error.response?.status;
 
             if (!error.response) {
-                setError("Tidak bisa terhubung ke server. Pastikan HP tersambung ke WiFi sekolah.");
+                setError(isDemo ? "Server demo belum siap. Tunggu sebentar, lalu coba lagi." : "Tidak bisa terhubung ke server. Pastikan HP tersambung ke WiFi sekolah.");
             } else if (status === 401) {
                 setError("Username atau password salah.");
             } else if (status === 429) {
@@ -130,7 +137,11 @@ export default function Login() {
 
                         <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
                             <h2 className="text-2xl font-bold text-slate-900">Masuk</h2>
-                            <p className="mt-1 text-sm text-slate-500">Gunakan akun dari sekolah.</p>
+                            <p className="mt-1 text-sm text-slate-500">
+                                {isDemo ? "Versi demo, langsung masuk tanpa password." : "Gunakan akun dari sekolah."}
+                            </p>
+
+                            {isDemo && <DemoLogin onSuccess={handleSuccess} />}
 
                             <form onSubmit={handleLogin} className="mt-6 space-y-4" noValidate>
                                 {/* Username */}
@@ -193,7 +204,9 @@ export default function Login() {
                         </div>
 
                         <p className="mt-6 text-center text-xs text-slate-500">
-                            Lupa password? Hubungi guru informatika.
+                            {isDemo
+                                ? "Tips: buka Siswa di HP dan Guru di laptop. Waktu siswa keluar dari halaman ujian, halaman Monitor guru langsung berubah."
+                                : "Lupa password? Hubungi guru informatika."}
                         </p>
                     </div>
                 </main>

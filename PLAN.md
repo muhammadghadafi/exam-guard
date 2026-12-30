@@ -34,6 +34,7 @@ Web tidak bisa mengendalikan HP siswa, jadi strateginya **deteksi + tindak** sec
 | Method | Path | Login | Role |
 |---|---|---|---|
 | POST | `/users/login` | ❌ | public (rate limit) |
+| POST | `/users/demo-login` (body: role) | ❌ | public, khusus `DEMO_MODE` (rate limit) |
 | GET | `/users?search=&classId=&role=&page=` | ✅ | Admin |
 | POST | `/users` | ✅ | Admin |
 | GET | `/users/import/template` (download Excel) | ✅ | Admin |
@@ -83,9 +84,9 @@ routes/        index.js, userRoutes, classRoutes, subjectRoutes, examRoutes,
                questionRoutes, attemptRoutes, answerRoutes, studentRoutes
 controllers/   userController, classController, subjectController, examController,
                questionController, attemptController, answerController, studentController
-middlewares/   authentication, authorization, examOwner, checkNetwork, errorHandler
+middlewares/   authentication, authorization, examOwner, checkNetwork, demoGuard, errorHandler
 helpers/       bcrypt.js, jwt.js, pagination.js, examToken.js, shuffle.js
-services/      excelService.js (createImportTemplate, importStudents, createLoginCards, exportResults), scoreService.js (getDeadline, calculateScore, finishAttempt, finishExpiredAttempts)
+services/      excelService.js (createImportTemplate, importStudents, createLoginCards, exportResults), scoreService.js (getDeadline, calculateScore, finishAttempt, finishExpiredAttempts), demoService.js (resetDemo)
 utils/         multer.js, socket.js, rateLimit.js
 uploads/       gambar soal
 tests/
@@ -162,14 +163,14 @@ Route guard: `RoleRoute roles={[...]}`. Setelah login: Siswa → `/student`, Gur
 client/src/
 ├── main.jsx  App.jsx  index.css
 ├── assets/      silentVideo.mp4
-├── constants/   baseUrl.js
+├── constants/   baseUrl.js, isDemo.js
 ├── helpers/     api.js, notification.js, formatDate.js, downloadFile.js
 ├── contexts/    initialContext.js (themeContext), ThemeProvider.jsx
 ├── socket/      socket.js
 ├── views/       (lihat tabel halaman) + Login, BaseLayout, NotFound
 └── components/  Navbar, Loading, EmptyState, ErrorMessage, Pagination, ConfirmModal,
                  StatusBadge, Button, ExamForm, QuestionForm, UserForm,
-                 MathText, Timer, QuestionNav, ScoreChart, SilentVideo
+                 MathText, Timer, QuestionNav, ScoreChart, SilentVideo, DemoLogin
 ```
 
 ## Desain
@@ -188,3 +189,18 @@ Tenang & terpercaya: teal tua + aksen amber, font Plus Jakarta Sans. Mode gelap 
 - [x] Import soal dari Word: halaman ImportQuestions + template-soal.docx
 - [x] Layar HP tetap nyala selama ujian + peringatan di layar mulai
 - [ ] Tes di HP asli lewat WiFi
+
+---
+
+# PORTOFOLIO
+
+Aplikasi ini dipakai untuk portofolio, belum ditawarkan ke sekolah. Demo online menyala dengan `DEMO_MODE=true` (server) dan `VITE_DEMO_MODE=true` (client):
+- Masuk sekali klik sebagai Siswa, Guru, atau Admin. Siswa selalu dapat akun baru dan token langsung terisi.
+- Data contoh (`data/*.json` + `data/demoAttempts.json`) dikunci `demoGuard`, dan diisi ulang `resetDemo` saat server menyala dan setiap 24 jam.
+- Gambar soal tetap di `uploads/`: di hosting gratis bisa hilang saat server menyala ulang, tapi soalnya juga ikut diisi ulang.
+
+## Urutan kerja
+- [x] Nama aplikasi jadi Exam Guard
+- [x] Versi demo
+- [ ] Deploy: client di Vercel, server di Render, database di Neon
+- [ ] README: link demo + screenshot, repo dibuat publik, masuk ke web portofolio

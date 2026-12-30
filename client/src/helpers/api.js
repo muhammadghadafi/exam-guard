@@ -24,6 +24,11 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
     (response) => response,
     (error) => {
+        // versi demo: data contoh dilindungi server
+        if (error.response?.data?.message === "Sample data cannot be changed in demo mode") {
+            error.response.data.message = "Data contoh tidak bisa diubah di versi demo. Coba buat data baru.";
+        }
+
         if (error.response?.status === 401 && localStorage.getItem("token") && !isLoggingOut) {
             isLoggingOut = true;
             localStorage.clear();

@@ -1,3 +1,7 @@
 # Alamat server. Kosongkan supaya otomatis memakai alamat yang sama dengan web, port 3000
 # (localhost di laptop, IP laptop saat dibuka dari HP). Isi saat deploy, contoh: https://api.sekolah.sch.id
 VITE_BASE_URL=
+
+# Versi demo online: isi true supaya bisa masuk tanpa password (server juga harus DEMO_MODE=true).
+# Kosongkan kalau dipakai untuk ujian sungguhan
+VITE_DEMO_MODE=

@@ -1,6 +1,7 @@
 import { useContext, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { ClipboardList, Library, LogOut, Menu, Moon, School, Sun, Users, X } from "lucide-react";
+import isDemo from "../constants/isDemo";
 import { themeContext } from "../contexts/initialContext";
 
 const menus = [
@@ -33,7 +34,7 @@ export default function Navbar() {
                 <img src="/favicon.svg" alt="" className="size-9" />
                 <div className="leading-tight">
                     <p className="text-sm font-bold text-primary-800 dark:text-primary-200">Exam Guard</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Ujian Online</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{isDemo ? "Versi demo" : "Ujian Online"}</p>
                 </div>
             </div>
         </>
