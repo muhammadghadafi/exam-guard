@@ -20,7 +20,7 @@ export default function Loading({ text = "Memuat data..." }) {
         <>
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-slate-500 dark:text-slate-400" role="status">
                 <LoaderCircle className="size-8 animate-spin text-primary-600 dark:text-primary-400" />
-                <p className="text-sm font-medium">{isSlow ? "Server demo sedang dinyalakan, tunggu sekitar 1 menit." : text}</p>
+                <p className="text-sm font-medium">{isSlow ? "Server demo sedang dinyalakan, tunggu sebentar." : text}</p>
             </div>
         </>
     );

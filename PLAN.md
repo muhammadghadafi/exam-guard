@@ -35,6 +35,7 @@ Web tidak bisa mengendalikan HP siswa, jadi strateginya **deteksi + tindak** sec
 |---|---|---|---|
 | POST | `/users/login` | ❌ | public (rate limit) |
 | POST | `/users/demo-login` (body: role) | ❌ | public, khusus `DEMO_MODE` (rate limit) |
+| GET | `/uploads/:fileName` (gambar soal) | ❌ | public, dari folder `uploads/` atau tabel `Images` (`DEMO_MODE`) |
 | GET | `/users?search=&classId=&role=&page=` | ✅ | Admin |
 | POST | `/users` | ✅ | Admin |
 | GET | `/users/import/template` (download Excel) | ✅ | Admin |
@@ -79,14 +80,15 @@ Socket (`socket.io`): guru join room `exam-<id>`, server emit `attempt:update` s
 ## Struktur folder
 Root: `PLAN.md`, `server/` (semua kode di bawah ini), nanti `client/`.
 ```
-bin/www.js  app.js  config/  models/  migrations/  seeders/  data/
+bin/www.js  app.js  vercel.json  config/  models/  migrations/  seeders/  data/
 routes/        index.js, userRoutes, classRoutes, subjectRoutes, examRoutes,
                questionRoutes, attemptRoutes, answerRoutes, studentRoutes
 controllers/   userController, classController, subjectController, examController,
                questionController, attemptController, answerController, studentController
 middlewares/   authentication, authorization, examOwner, checkNetwork, demoGuard, errorHandler
-helpers/       bcrypt.js, jwt.js, pagination.js, examToken.js, shuffle.js
-services/      excelService.js (createImportTemplate, importStudents, createLoginCards, exportResults), scoreService.js (getDeadline, calculateScore, finishAttempt, finishExpiredAttempts), demoService.js (resetDemo)
+helpers/       bcrypt.js, jwt.js, pagination.js, examToken.js, shuffle.js, wordReader.js, wordMath.js, wordQuestion.js,
+               imageStorage.js (saveImage, hasImage, removeImage)
+services/      excelService.js (createImportTemplate, importStudents, createLoginCards, exportResults), scoreService.js (getDeadline, calculateScore, finishAttempt, finishExpiredAttempts), demoService.js (checkDemoDatabase, resetDemo, prepareDemo)
 utils/         multer.js, socket.js, rateLimit.js
 uploads/       gambar soal
 tests/
@@ -194,13 +196,14 @@ Tenang & terpercaya: teal tua + aksen amber, font Plus Jakarta Sans. Mode gelap 
 
 # PORTOFOLIO
 
-Aplikasi ini dipakai untuk portofolio, belum ditawarkan ke sekolah. Demo online menyala dengan `DEMO_MODE=true` (server) dan `VITE_DEMO_MODE=true` (client):
+Aplikasi ini dipakai untuk portofolio, belum ditawarkan ke sekolah. Demo online ada di https://exam-guard-demo.vercel.app (server `https://exam-guard-demo-api.vercel.app`), menyala dengan `DEMO_MODE=true` (server) dan `VITE_DEMO_MODE=true` (client):
 - Masuk sekali klik sebagai Siswa, Guru, atau Admin. Siswa selalu dapat akun baru dan token langsung terisi.
-- Data contoh (`data/*.json` + `data/demoAttempts.json`) dikunci `demoGuard`, dan diisi ulang `resetDemo` saat server menyala dan setiap 24 jam.
-- Gambar soal tetap di `uploads/`: di hosting gratis bisa hilang saat server menyala ulang, tapi soalnya juga ikut diisi ulang.
+- Data contoh (`data/*.json` + `data/demoAttempts.json`) dikunci `demoGuard`, dan diisi ulang `prepareDemo` saat ada yang masuk setelah 30 menit sepi atau setelah 24 jam.
+- Gambar soal disimpan di tabel `Images`, karena Vercel tidak bisa menyimpan file. Versi biasa tetap memakai `uploads/`.
+- Halaman Monitor mengambil data tiap 5 detik. Versi biasa tetap realtime lewat socket.
 
 ## Urutan kerja
 - [x] Nama aplikasi jadi Exam Guard
 - [x] Versi demo
-- [ ] Deploy: client di Vercel, server di Render, database di Neon
+- [x] Deploy: client dan server di Vercel, database di Neon (Render minta kartu pembayaran, jadi tidak dipakai)
 - [ ] README: link demo + screenshot, repo dibuat publik, masuk ke web portofolio

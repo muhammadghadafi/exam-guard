@@ -7,6 +7,9 @@ const demoAttempts = require('../data/demoAttempts.json')
 const minute = 60 * 1000
 const day = 24 * 60 * minute
 
+// proses isi ulang yang sedang berjalan (null kalau tidak ada)
+let resetProcess = null
+
 // salin data json supaya data asli tidak berubah, id dibuat ulang oleh database mulai dari 1
 const readData = (fileName) => {
     const data = JSON.parse(JSON.stringify(require(`../data/${fileName}.json`)))
@@ -18,13 +21,16 @@ const readData = (fileName) => {
     return data
 }
 
-// khusus versi demo online: semua data dihapus, lalu diisi data contoh lagi.
-// dipanggil saat server menyala dan setiap 24 jam (lihat bin/www.js)
-const resetDemo = async () => {
-    // pengaman: jangan sampai data asli sekolah terhapus karena DEMO_MODE salah dinyalakan
+// pengaman: jangan sampai data asli sekolah terhapus karena DEMO_MODE salah dinyalakan
+const checkDemoDatabase = () => {
     if (!/demo|test/.test(sequelize.config.database)) {
         throw new Error('DEMO_MODE hanya boleh dipakai dengan database yang namanya mengandung "demo"')
     }
+}
+
+// khusus versi demo online: semua data dihapus, lalu diisi data contoh lagi
+const resetDemo = async () => {
+    checkDemoDatabase()
 
     const now = Date.now()
 
@@ -51,7 +57,7 @@ const resetDemo = async () => {
     })
 
     const attempts = await sequelize.transaction(async (transaction) => {
-        await sequelize.query('TRUNCATE "Violations", "Answers", "Attempts", "Questions", "ExamClasses", "Exams", "Users", "Subjects", "Classes" RESTART IDENTITY', { transaction })
+        await sequelize.query('TRUNCATE "Violations", "Answers", "Attempts", "Questions", "ExamClasses", "Exams", "Users", "Subjects", "Classes", "Images" RESTART IDENTITY', { transaction })
 
         await Class.bulkCreate(readData('classes'), { transaction })
         await Subject.bulkCreate(readData('subjects'), { transaction })
@@ -102,4 +108,28 @@ const resetDemo = async () => {
     }))
 }
 
-module.exports = { resetDemo }
+// dipanggil setiap ada pengunjung masuk (lihat demoLogin). data contoh diisi ulang kalau masih kosong,
+// kalau sudah 30 menit tidak ada yang masuk, atau kalau umurnya sudah lewat 24 jam
+const prepareDemo = async () => {
+    checkDemoDatabase()
+
+    // kelas contoh pertama: createdAt = kapan data diisi, updatedAt = kapan terakhir ada yang masuk
+    const sample = await Class.findByPk(1)
+    const now = Date.now()
+
+    if (sample && now - sample.createdAt < day && now - sample.updatedAt < 30 * minute) {
+        await Class.update({ name: sample.name }, { where: { id: 1 } })
+        return
+    }
+
+    // pengunjung yang masuk bersamaan menunggu proses yang sama, supaya data tidak diisi dua kali
+    if (!resetProcess) {
+        resetProcess = resetDemo().finally(() => {
+            resetProcess = null
+        })
+    }
+
+    await resetProcess
+}
+
+module.exports = { checkDemoDatabase, resetDemo, prepareDemo }

@@ -1,24 +1,10 @@
-const fs = require('fs')
 const path = require('path')
-const crypto = require('crypto')
-const { Question, Exam, Attempt, sequelize } = require('../models')
+const { Question, Exam, Attempt, Image, sequelize } = require('../models')
 const { parseWordQuestion } = require('../helpers/wordQuestion')
-
-const imageExtensions = {
-    'image/jpeg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp'
-}
+const { saveImage, hasImage, removeImage } = require('../helpers/imageStorage')
 
 // alamat gambar dari pratinjau import, hanya file di folder uploads yang namanya dibuat server
 const uploadedImagePattern = /^\/uploads\/\d+-[a-f0-9]{12}\.(jpg|png|webp)$/
-
-// hapus file gambar di folder uploads (dipakai saat gagal simpan / ganti gambar / hapus soal)
-const removeImage = (imgUrl) => {
-    if (imgUrl) {
-        fs.rmSync(path.join(__dirname, '..', imgUrl), { force: true })
-    }
-}
 
 // soal tidak boleh diubah kalau sudah ada siswa yang mulai mengerjakan
 const checkNoAttempts = async (examId) => {
@@ -51,13 +37,17 @@ class QuestionController {
     }
 
     static async createQuestion(req, res, next) {
-        const imgUrl = req.file ? `/uploads/${req.file.filename}` : null
+        let imgUrl = null
 
         try {
             const { id } = req.params
             const { type, text, optionA, optionB, optionC, optionD, optionE, correctAnswer, point } = req.body
 
             await checkNoAttempts(id)
+
+            if (req.file) {
+                imgUrl = await saveImage(req.file.buffer, req.file.mimetype)
+            }
 
             const isEssay = type === 'essay'
 
@@ -83,13 +73,13 @@ class QuestionController {
                 question
             })
         } catch (err) {
-            removeImage(imgUrl)
+            await removeImage(imgUrl)
             next(err)
         }
     }
 
     static async updateQuestion(req, res, next) {
-        const newImgUrl = req.file ? `/uploads/${req.file.filename}` : null
+        let newImgUrl = null
 
         try {
             const { id } = req.params
@@ -107,6 +97,10 @@ class QuestionController {
             }
 
             await checkNoAttempts(question.examId)
+
+            if (req.file) {
+                newImgUrl = await saveImage(req.file.buffer, req.file.mimetype)
+            }
 
             const oldImgUrl = question.imgUrl
             const isEssay = type === 'essay'
@@ -126,7 +120,7 @@ class QuestionController {
 
             // gambar lama dihapus kalau diganti gambar baru
             if (newImgUrl) {
-                removeImage(oldImgUrl)
+                await removeImage(oldImgUrl)
             }
 
             delete question.dataValues.Exam
@@ -138,7 +132,7 @@ class QuestionController {
                 question
             })
         } catch (err) {
-            removeImage(newImgUrl)
+            await removeImage(newImgUrl)
             next(err)
         }
     }
@@ -171,21 +165,14 @@ class QuestionController {
                 throw { name: "BadRequest", message: 'Maximum 100 questions per file' }
             }
 
-            // gambar dari Word disimpan ke folder uploads, soal cukup membawa alamatnya
-            const questions = parsed.questions.map((el) => {
-                let imgUrl = null
+            // gambar dari Word disimpan dulu, soal cukup membawa alamatnya
+            const questions = []
 
-                if (el.image) {
-                    const fileName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${imageExtensions[el.image.contentType]}`
+            for (const { image, ...question } of parsed.questions) {
+                const imgUrl = image ? await saveImage(image.buffer, image.contentType) : null
 
-                    fs.writeFileSync(path.join(__dirname, '..', 'uploads', fileName), el.image.buffer)
-                    imgUrl = `/uploads/${fileName}`
-                }
-
-                delete el.image
-
-                return { ...el, imgUrl }
-            })
+                questions.push({ ...question, imgUrl })
+            }
 
             res.status(200).json({
                 message: `Success read ${questions.length} questions from Word file`,
@@ -200,23 +187,22 @@ class QuestionController {
 
     // gambar yang dipasang guru di pratinjau, misalnya grafik yang tidak terbaca dari Word
     static async uploadImportImage(req, res, next) {
-        const imgUrl = req.file ? `/uploads/${req.file.filename}` : null
-
         try {
             const { id } = req.params
 
-            if (!imgUrl) {
+            if (!req.file) {
                 throw { name: "BadRequest", message: 'Please upload an image' }
             }
 
             await checkNoAttempts(id)
+
+            const imgUrl = await saveImage(req.file.buffer, req.file.mimetype)
 
             res.status(201).json({
                 message: 'Success upload image',
                 imgUrl
             })
         } catch (err) {
-            removeImage(imgUrl)
             next(err)
         }
     }
@@ -246,7 +232,7 @@ class QuestionController {
                     const isEssay = type === 'essay'
 
                     // gambar hanya boleh dari pratinjau (dibaca dari Word atau dipasang guru): filenya ada dan belum dipakai soal lain
-                    let isValidImage = typeof imgUrl === 'string' && uploadedImagePattern.test(imgUrl) && !usedImages.includes(imgUrl) && fs.existsSync(path.join(__dirname, '..', imgUrl))
+                    let isValidImage = typeof imgUrl === 'string' && uploadedImagePattern.test(imgUrl) && !usedImages.includes(imgUrl) && await hasImage(imgUrl)
 
                     if (isValidImage && await Question.count({ where: { imgUrl }, transaction }) > 0) {
                         isValidImage = false
@@ -312,11 +298,33 @@ class QuestionController {
             await checkNoAttempts(question.examId)
 
             await question.destroy()
-            removeImage(question.imgUrl)
+            await removeImage(question.imgUrl)
 
             res.status(200).json({
                 message: `Success delete question with id ${id}`
             })
+        } catch (err) {
+            next(err)
+        }
+    }
+
+    // khusus versi demo: gambar soal diambil dari database (versi biasa langsung dari folder uploads, lihat app.js)
+    static async readImage(req, res, next) {
+        try {
+            const { fileName } = req.params
+
+            if (process.env.DEMO_MODE !== 'true') {
+                return next()
+            }
+
+            const image = await Image.findOne({ where: { fileName } })
+
+            if (!image) {
+                throw { name: "NotFound" }
+            }
+
+            res.set('Cache-Control', 'public, max-age=86400')
+            res.type(path.extname(image.fileName)).send(image.data)
         } catch (err) {
             next(err)
         }

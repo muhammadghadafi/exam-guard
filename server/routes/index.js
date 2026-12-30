@@ -10,6 +10,7 @@ const studentRoutes = require('./studentRoutes')
 const attemptRoutes = require('./attemptRoutes')
 const answerRoutes = require('./answerRoutes')
 
+const QuestionController = require('../controllers/questionController')
 const authentication = require('../middlewares/authentication')
 const authorization = require('../middlewares/authorization')
 const checkNetwork = require('../middlewares/checkNetwork')
@@ -17,6 +18,8 @@ const checkNetwork = require('../middlewares/checkNetwork')
 router.get('/', (req, res) => {
     res.status(200).json({ message: 'Exam Guard API' })
 })
+
+router.get('/uploads/:fileName', QuestionController.readImage)
 
 // login ada di userRoutes, sisanya di userRoutes sudah dijaga authentication sendiri
 router.use('/users', userRoutes)
