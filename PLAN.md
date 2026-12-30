@@ -151,6 +151,7 @@ Route guard: `RoleRoute roles={[...]}`. Setelah login: Siswa → `/student`, Gur
 - `visibilitychange` / `blur` / keluar fullscreen → 1 laporan pelanggaran per kejadian
 - Peringatan "Pelanggaran x/y", layar terkunci "Hubungi guru"
 - Copy/paste/klik kanan/seleksi teks dimatikan, tombol back ditahan, konfirmasi sebelum tutup halaman
+- Layar HP dijaga tetap nyala dengan video hening (`SilentVideo`), karena layar yang mati dihitung pelanggaran. `navigator.wakeLock` tidak dipakai: hanya jalan di HTTPS
 - Timer dari `deadline` server, simpan otomatis, ragu-ragu (localStorage `doubtful-<attemptId>`), konfirmasi sebelum selesai
 
 ## Library
@@ -160,6 +161,7 @@ Route guard: `RoleRoute roles={[...]}`. Setelah login: Siswa → `/student`, Gur
 ```
 client/src/
 ├── main.jsx  App.jsx  index.css
+├── assets/      silentVideo.mp4
 ├── constants/   baseUrl.js
 ├── helpers/     api.js, notification.js, formatDate.js, downloadFile.js
 ├── contexts/    initialContext.js (themeContext), ThemeProvider.jsx
@@ -167,7 +169,7 @@ client/src/
 ├── views/       (lihat tabel halaman) + Login, BaseLayout, NotFound
 └── components/  Navbar, Loading, EmptyState, ErrorMessage, Pagination, ConfirmModal,
                  StatusBadge, Button, ExamForm, QuestionForm, UserForm,
-                 MathText, Timer, QuestionNav, ScoreChart
+                 MathText, Timer, QuestionNav, ScoreChart, SilentVideo
 ```
 
 ## Desain
@@ -184,4 +186,5 @@ Tenang & terpercaya: teal tua + aksen amber, font Plus Jakarta Sans. Mode gelap 
 - [x] PWA, NotFound, judul tab, favicon, code splitting
 - [x] Lint, build, audit, cek keamanan client
 - [x] Import soal dari Word: halaman ImportQuestions + template-soal.docx
+- [x] Layar HP tetap nyala selama ujian + peringatan di layar mulai
 - [ ] Tes di HP asli lewat WiFi

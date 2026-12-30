@@ -50,7 +50,7 @@ Akun demo: `admin` / `admin123`, guru `siti.rahmawati` / `guru123`, siswa `20240
 1. Jalankan server dan client di komputer sekolah yang tersambung ke WiFi ujian.
 2. WiFi ujian dibuat **tanpa internet** dan hanya bisa mengakses komputer server. Isi `ALLOWED_IP` supaya siswa yang memakai data seluler ditolak.
 3. Guru membuka **mode proyektor** untuk menampilkan token di depan kelas.
-4. Siswa login dengan NIS di HP, memilih ujian, memasukkan token, lalu mengerjakan dalam layar penuh.
+4. Siswa login dengan NIS di HP, memilih ujian, memasukkan token, lalu mengerjakan dalam layar penuh. Ingatkan siswa mengatur HP supaya layarnya tidak cepat mati, karena layar yang mati dihitung pelanggaran.
 5. Guru memantau dari halaman **Monitor**, membuka kunci siswa yang terkunci, lalu melihat **Hasil** dan menilai essay.
 
 Panduan lengkap jaringan ada di [server/README.md](server/README.md#panduan-jaringan-ujian-untuk-admin-it), dan cara tes di HP ada di [client/README.md](client/README.md#tes-di-hp-lewat-wifi).

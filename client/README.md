@@ -10,6 +10,7 @@ API dan dokumentasi endpoint ada di [server/README.md](../server/README.md).
 - Daftar ujian sesuai kelas, mulai ujian dengan token dari pengawas
 - Ruang ujian layar penuh dengan timer dari jam server, simpan otomatis, tandai ragu-ragu, daftar nomor soal, konfirmasi sebelum selesai
 - Anti-curang: pindah tab / aplikasi / keluar layar penuh dihitung pelanggaran (1 per kejadian), peringatan, ujian terkunci saat batas tercapai; copy, paste, klik kanan, dan tombol back dimatikan
+- Layar HP dijaga tetap nyala selama ujian (`SilentVideo`, jalan tanpa HTTPS), ditambah peringatan di layar mulai
 - Laporan pelanggaran dan jawaban yang gagal terkirim (WiFi putus) dikirim ulang otomatis
 - Rumus matematika (KaTeX) dan gambar soal
 
@@ -40,13 +41,15 @@ React 19, Vite, React Router, Tailwind CSS v4, axios, socket.io-client, lucide-r
 ```
 src/
 ├── main.jsx  App.jsx  index.css
+├── assets/      silentVideo.mp4
 ├── constants/   baseUrl.js
 ├── helpers/     api.js, notification.js, formatDate.js, downloadFile.js
 ├── contexts/    initialContext.js, ThemeProvider.jsx
 ├── socket/      socket.js
 ├── views/       halaman (Login, BaseLayout, Users, Exams, ExamRoom, Monitor, Results, NotFound, ...)
 └── components/  Navbar, Button, Loading, EmptyState, ErrorMessage, ConfirmModal, Pagination,
-                 StatusBadge, UserForm, ExamForm, QuestionForm, MathText, Timer, QuestionNav, ScoreChart
+                 StatusBadge, UserForm, ExamForm, QuestionForm, MathText, Timer, QuestionNav, ScoreChart,
+                 SilentVideo
 ```
 
 ## Menjalankan di lokal
