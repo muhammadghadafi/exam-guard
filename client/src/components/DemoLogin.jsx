@@ -4,7 +4,7 @@ import api from "../helpers/api";
 
 const roles = [
     { name: "Siswa", icon: GraduationCap, text: "Kerjakan ujian anti-curang" },
-    { name: "Guru", icon: PenLine, text: "Pantau siswa, buat soal, dan beri nilai" },
+    { name: "Guru", icon: PenLine, text: "Buat soal dan pantau siswa" },
     { name: "Admin", icon: UserCog, text: "Kelola akun, kelas, dan mapel" }
 ];
 
@@ -99,11 +99,6 @@ export default function DemoLogin({ onSuccess }) {
                         {error}
                     </p>
                 )}
-
-                {/* Pemisah dengan form login biasa */}
-                <p className="mt-5 flex items-center gap-3 text-xs text-slate-500 before:h-px before:flex-1 before:bg-slate-200 after:h-px after:flex-1 after:bg-slate-200">
-                    atau pakai akun
-                </p>
             </div>
         </>
     );

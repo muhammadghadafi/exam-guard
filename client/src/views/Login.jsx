@@ -22,6 +22,8 @@ export default function Login() {
         password: ""
     });
     const [showPassword, setShowPassword] = useState(false);
+    // versi demo: tombol role tampil dulu, form akun muncul kalau diminta
+    const [showForm, setShowForm] = useState(!isDemo);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
@@ -38,6 +40,12 @@ export default function Login() {
                 [fieldName]: value
             };
         });
+    }
+
+    // Versi demo: pindah antara tombol role dan form akun
+    function handleToggleForm() {
+        setShowForm(!showForm);
+        setError("");
     }
 
     // Simpan token + data user, lalu buka halaman awal
@@ -88,7 +96,7 @@ export default function Login() {
     return (
         <>
             <title>Masuk · Exam Guard</title>
-            <div className="flex min-h-screen bg-slate-50">
+            <div className="flex min-h-dvh bg-slate-50">
                 {/* Panel kiri (desktop) */}
                 <aside className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-primary-900 p-12 text-white lg:flex">
                     <div className="absolute -top-32 -right-32 size-96 rounded-full bg-primary-700/40 blur-3xl" />
@@ -126,88 +134,105 @@ export default function Login() {
                 </aside>
 
                 {/* Form login */}
-                <main className="flex flex-1 items-center justify-center px-5 py-10">
+                <main className="flex flex-1 items-center justify-center px-5 py-4 sm:py-6">
                     <div className="w-full max-w-sm">
                         {/* Logo (HP) */}
-                        <div className="mb-8 flex flex-col items-center text-center lg:hidden">
-                            <img src="/favicon.svg" alt="" className="size-16" />
-                            <p className="mt-3 text-lg font-bold text-primary-800">Exam Guard</p>
-                            <p className="text-sm text-slate-500">Ujian Online</p>
+                        <div className="mb-5 flex items-center justify-center gap-3 lg:hidden">
+                            <img src="/favicon.svg" alt="" className="size-11" />
+                            <div className="leading-tight">
+                                <p className="font-bold text-primary-800">Exam Guard</p>
+                                <p className="text-sm text-slate-500">Ujian Online</p>
+                            </div>
                         </div>
 
-                        <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+                        <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-8">
                             <h2 className="text-2xl font-bold text-slate-900">Masuk</h2>
                             <p className="mt-1 text-sm text-slate-500">
-                                {isDemo ? "Versi demo, langsung masuk tanpa password." : "Gunakan akun dari sekolah."}
+                                {showForm ? "Gunakan akun dari sekolah." : "Versi demo, langsung masuk tanpa password."}
                             </p>
 
-                            {isDemo && <DemoLogin onSuccess={handleSuccess} />}
+                            {isDemo && !showForm && <DemoLogin onSuccess={handleSuccess} />}
 
-                            <form onSubmit={handleLogin} className="mt-6 space-y-4" noValidate>
-                                {/* Username */}
-                                <div>
-                                    <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-slate-700">
-                                        Username / NIS
-                                    </label>
-                                    <div className="relative">
-                                        <User className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
-                                        <input
-                                            id="username"
-                                            type="text"
-                                            value={form.username}
-                                            onChange={(e) => handleForm(e.target.value, "username")}
-                                            autoComplete="username"
-                                            autoCapitalize="none"
-                                            spellCheck="false"
-                                            placeholder="Contoh: 2024001"
-                                            className="h-12 w-full rounded-xl border border-slate-300 bg-white pr-4 pl-11 text-base text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
-                                        />
+                            {showForm && (
+                                <form onSubmit={handleLogin} className="mt-6 space-y-4" noValidate>
+                                    {/* Username */}
+                                    <div>
+                                        <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-slate-700">
+                                            Username / NIS
+                                        </label>
+                                        <div className="relative">
+                                            <User className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
+                                            <input
+                                                id="username"
+                                                type="text"
+                                                value={form.username}
+                                                onChange={(e) => handleForm(e.target.value, "username")}
+                                                autoComplete="username"
+                                                autoCapitalize="none"
+                                                spellCheck="false"
+                                                placeholder="Contoh: 2024001"
+                                                className="h-12 w-full rounded-xl border border-slate-300 bg-white pr-4 pl-11 text-base text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+                                            />
+                                        </div>
                                     </div>
-                                </div>
 
-                                {/* Password */}
-                                <div>
-                                    <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">
-                                        Password
-                                    </label>
-                                    <div className="relative">
-                                        <LockKeyhole className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
-                                        <input
-                                            id="password"
-                                            type={showPassword ? "text" : "password"}
-                                            value={form.password}
-                                            onChange={(e) => handleForm(e.target.value, "password")}
-                                            autoComplete="current-password"
-                                            placeholder="Masukkan password"
-                                            className="h-12 w-full rounded-xl border border-slate-300 bg-white pr-12 pl-11 text-base text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowPassword(!showPassword)}
-                                            className="absolute top-1/2 right-2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-                                            aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-                                        >
-                                            {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-                                        </button>
+                                    {/* Password */}
+                                    <div>
+                                        <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">
+                                            Password
+                                        </label>
+                                        <div className="relative">
+                                            <LockKeyhole className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
+                                            <input
+                                                id="password"
+                                                type={showPassword ? "text" : "password"}
+                                                value={form.password}
+                                                onChange={(e) => handleForm(e.target.value, "password")}
+                                                autoComplete="current-password"
+                                                placeholder="Masukkan password"
+                                                className="h-12 w-full rounded-xl border border-slate-300 bg-white pr-12 pl-11 text-base text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowPassword(!showPassword)}
+                                                className="absolute top-1/2 right-2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                                                aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                                            >
+                                                {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                                            </button>
+                                        </div>
                                     </div>
-                                </div>
 
-                                {/* Pesan error */}
-                                {error && (
-                                    <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200" role="alert">
-                                        {error}
-                                    </p>
-                                )}
+                                    {/* Pesan error */}
+                                    {error && (
+                                        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200" role="alert">
+                                            {error}
+                                        </p>
+                                    )}
 
-                                <Button buttonName={loading ? "Memproses..." : "Masuk"} icon={LogIn} loading={loading} className="h-12 w-full text-base" />
-                            </form>
+                                    <Button buttonName={loading ? "Memproses..." : "Masuk"} icon={LogIn} loading={loading} className="h-12 w-full text-base" />
+                                </form>
+                            )}
+
+                            {isDemo && (
+                                <Button
+                                    buttonName={showForm ? "Kembali ke pilihan demo" : "Masuk pakai username"}
+                                    type="button"
+                                    variant="secondary"
+                                    onClick={handleToggleForm}
+                                    className="mt-3 w-full"
+                                />
+                            )}
                         </div>
 
-                        <p className="mt-6 text-center text-xs text-slate-500">
-                            {isDemo
-                                ? "Tips: buka Siswa di HP dan Guru di laptop. Waktu siswa keluar dari halaman ujian, halaman Monitor guru ikut berubah."
-                                : "Lupa password? Hubungi guru informatika."}
-                        </p>
+                        {/* Tips demo tidak tampil di HP yang layarnya pendek, supaya halaman tidak perlu digulir */}
+                        {isDemo ? (
+                            <p className="mt-6 text-center text-xs text-slate-500 max-sm:[@media(max-height:620px)]:hidden">
+                                Tips: buka Siswa di HP dan Guru di laptop. Waktu siswa keluar dari halaman ujian, halaman Monitor guru ikut berubah.
+                            </p>
+                        ) : (
+                            <p className="mt-6 text-center text-xs text-slate-500">Lupa password? Hubungi guru informatika.</p>
+                        )}
                     </div>
                 </main>
             </div>
