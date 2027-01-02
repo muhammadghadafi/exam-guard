@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
 import Button from "./Button";
 
-export default function ConfirmModal({ open, title, message, confirmName = "Ya, lanjutkan", variant = "danger", loading = false, onConfirm, onClose }) {
+export default function ConfirmModal({ open, title, message, confirmName = "Ya, lanjutkan", variant = "danger", loading = false, disabled = false, onConfirm, onClose, children }) {
     // Tutup modal dengan tombol Escape
     useEffect(() => {
         function handleKeyDown(e) {
@@ -32,7 +32,7 @@ export default function ConfirmModal({ open, title, message, confirmName = "Ya, 
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="confirm-title"
-                    className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 dark:ring-1 dark:ring-slate-800"
+                    className="relative flex max-h-full w-full max-w-md flex-col rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 dark:ring-1 dark:ring-slate-800"
                 >
                     <div className="flex gap-4">
                         <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${variant === "danger" ? "bg-red-100 text-red-600 dark:bg-red-900/50 dark:text-red-300" : "bg-accent-100 text-accent-600"}`}>
@@ -44,9 +44,12 @@ export default function ConfirmModal({ open, title, message, confirmName = "Ya, 
                         </div>
                     </div>
 
+                    {/* Isi tambahan (opsional), bisa di-scroll kalau tidak muat di layar HP */}
+                    {children && <div className="mt-5 min-h-0 overflow-y-auto">{children}</div>}
+
                     <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                         <Button buttonName="Batal" type="button" variant="secondary" disabled={loading} onClick={onClose} />
-                        <Button buttonName={confirmName} type="button" variant={variant} loading={loading} onClick={onConfirm} />
+                        <Button buttonName={confirmName} type="button" variant={variant} loading={loading} disabled={disabled} onClick={onConfirm} />
                     </div>
                 </div>
             </div>

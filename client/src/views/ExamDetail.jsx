@@ -19,6 +19,7 @@ export default function ExamDetail() {
     const loginUser = JSON.parse(localStorage.getItem("user") || "null");
     const [exam, setExam] = useState(null);
     const [questions, setQuestions] = useState([]);
+    const [totalAttempts, setTotalAttempts] = useState(0);
     const [loading, setLoading] = useState(false);
     const [now, setNow] = useState(() => Date.now());
     const [error, setError] = useState("");
@@ -27,6 +28,9 @@ export default function ExamDetail() {
     const [tokenLoading, setTokenLoading] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
+    const [keyTarget, setKeyTarget] = useState(null);
+    const [newKey, setNewKey] = useState("");
+    const [savingKey, setSavingKey] = useState(false);
 
     // Mengambil data ujian + soal
     async function fetchExam() {
@@ -40,6 +44,7 @@ export default function ExamDetail() {
             ]);
 
             setExam(examResponse.data.exam);
+            setTotalAttempts(examResponse.data.totalAttempts || 0);
             setNow(Date.now());
             setQuestions(questionResponse.data.questions);
         } catch (error) {
@@ -84,6 +89,24 @@ export default function ExamDetail() {
             showNotification(error.response?.data?.message || "Gagal menghapus soal.");
         } finally {
             setDeleting(false);
+        }
+    }
+
+    // Membetulkan kunci jawaban yang salah, nilai siswa yang sudah selesai dihitung ulang oleh server
+    async function handleAnswerKey() {
+        try {
+            setSavingKey(true);
+
+            const { data } = await api.patch(`/questions/${keyTarget.id}/answer-key`, { correctAnswer: newKey });
+            const scoreMessage = data.totalRecalculated > 0 ? ` Nilai ${data.totalRecalculated} siswa dihitung ulang.` : "";
+
+            setQuestions((previousQuestions) => previousQuestions.map((el) => el.id === keyTarget.id ? data.question : el));
+            showNotification(`Kunci soal nomor ${keyTarget.number} diganti ke ${newKey}.${scoreMessage}`, "success");
+            setKeyTarget(null);
+        } catch (error) {
+            showNotification(error.response?.data?.message || "Gagal membetulkan kunci jawaban.");
+        } finally {
+            setSavingKey(false);
         }
     }
 
@@ -223,31 +246,40 @@ export default function ExamDetail() {
                     <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Soal</h2>
                     <p className="text-sm text-slate-500 dark:text-slate-400">{questions.length} soal · total {totalPoints} poin</p>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:flex">
-                    <Link
-                        to={`/exams/${id}/questions/import`}
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary-700 ring-1 ring-primary-200 hover:bg-primary-50 dark:text-primary-300 dark:ring-primary-800 dark:hover:bg-primary-950"
-                    >
-                        <FileUp className="size-4" />
-                        Import Word
-                    </Link>
-                    <Link
-                        to={`/exams/${id}/questions/add`}
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-500"
-                    >
-                        <Plus className="size-4" />
-                        Tambah Soal
-                    </Link>
-                </div>
+                {totalAttempts === 0 && (
+                    <div className="grid grid-cols-2 gap-2 sm:flex">
+                        <Link
+                            to={`/exams/${id}/questions/import`}
+                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary-700 ring-1 ring-primary-200 hover:bg-primary-50 dark:text-primary-300 dark:ring-primary-800 dark:hover:bg-primary-950"
+                        >
+                            <FileUp className="size-4" />
+                            Import Word
+                        </Link>
+                        <Link
+                            to={`/exams/${id}/questions/add`}
+                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-500"
+                        >
+                            <Plus className="size-4" />
+                            Tambah Soal
+                        </Link>
+                    </div>
+                )}
             </div>
 
+            {totalAttempts > 0 && (
+                <div className="mb-4 flex gap-3 rounded-2xl bg-primary-50 p-4 text-sm text-primary-900 ring-1 ring-primary-200 dark:bg-primary-950 dark:text-primary-100 dark:ring-primary-800">
+                    <KeyRound className="mt-0.5 size-4 shrink-0 text-primary-700 dark:text-primary-300" />
+                    <p>Soal tidak bisa diubah lagi karena sudah ada siswa yang mulai. Kalau ada kunci yang salah, klik <b>Betulkan kunci</b>. Nilai siswa yang sudah selesai dihitung ulang otomatis.</p>
+                </div>
+            )}
+
             {questions.length === 0 ? (
-                <EmptyState icon={FileQuestion} title="Belum ada soal" description="Tambahkan soal pilihan ganda atau essay. Soal tidak bisa diubah setelah ada siswa yang mulai mengerjakan." />
+                <EmptyState icon={FileQuestion} title="Belum ada soal" description="Tambahkan soal pilihan ganda atau essay. Setelah ada siswa yang mulai mengerjakan, hanya kunci jawaban yang masih bisa dibetulkan." />
             ) : (
                 <ol className="space-y-4">
                     {questions.map((question, index) => (
                         <li key={question.id} className="rounded-2xl bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-                            <div className="mb-3 flex items-center gap-2">
+                            <div className="mb-3 flex flex-wrap items-center gap-2">
                                 <span className="flex size-8 items-center justify-center rounded-lg bg-slate-100 text-sm font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                                     {index + 1}
                                 </span>
@@ -259,23 +291,39 @@ export default function ExamDetail() {
                                 </span>
                                 <span className="text-xs text-slate-500 dark:text-slate-400">{question.point} poin</span>
 
-                                <div className="ml-auto flex gap-1">
-                                    <Link
-                                        to={`/exams/${id}/questions/${question.id}/edit`}
-                                        className="inline-flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-primary-700 dark:hover:bg-slate-800 dark:hover:text-primary-300"
-                                        aria-label={`Edit soal ${index + 1}`}
-                                    >
-                                        <Pencil className="size-4" />
-                                    </Link>
+                                {/* Setelah ada siswa yang mulai, hanya kunci yang masih bisa dibetulkan */}
+                                {totalAttempts === 0 ? (
+                                    <div className="ml-auto flex gap-1">
+                                        <Link
+                                            to={`/exams/${id}/questions/${question.id}/edit`}
+                                            className="inline-flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-primary-700 dark:hover:bg-slate-800 dark:hover:text-primary-300"
+                                            aria-label={`Edit soal ${index + 1}`}
+                                        >
+                                            <Pencil className="size-4" />
+                                        </Link>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDeleteTarget({ ...question, number: index + 1 })}
+                                            className="inline-flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                                            aria-label={`Hapus soal ${index + 1}`}
+                                        >
+                                            <Trash2 className="size-4" />
+                                        </button>
+                                    </div>
+                                ) : question.type === "pg" && (
                                     <button
                                         type="button"
-                                        onClick={() => setDeleteTarget({ ...question, number: index + 1 })}
-                                        className="inline-flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
-                                        aria-label={`Hapus soal ${index + 1}`}
+                                        onClick={() => {
+                                            setNewKey(question.correctAnswer);
+                                            setKeyTarget({ ...question, number: index + 1 });
+                                        }}
+                                        className="ml-auto inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-primary-700 ring-1 ring-primary-200 hover:bg-primary-50 dark:text-primary-300 dark:ring-primary-800 dark:hover:bg-primary-950"
+                                        aria-label={`Betulkan kunci soal ${index + 1}`}
                                     >
-                                        <Trash2 className="size-4" />
+                                        <KeyRound className="size-4" />
+                                        Betulkan kunci
                                     </button>
-                                </div>
+                                )}
                             </div>
 
                             <div className="text-slate-800 dark:text-slate-100">
@@ -325,6 +373,44 @@ export default function ExamDetail() {
                 onConfirm={handleDelete}
                 onClose={() => setDeleteTarget(null)}
             />
+
+            {/* Betulkan kunci jawaban */}
+            <ConfirmModal
+                open={!!keyTarget}
+                title={`Betulkan kunci soal nomor ${keyTarget?.number}`}
+                message="Pilih jawaban yang benar. Nilai siswa yang sudah selesai dihitung ulang otomatis."
+                confirmName="Simpan kunci"
+                variant="primary"
+                loading={savingKey}
+                disabled={newKey === keyTarget?.correctAnswer}
+                onConfirm={handleAnswerKey}
+                onClose={() => setKeyTarget(null)}
+            >
+                {keyTarget && (
+                    <fieldset className="min-w-0 space-y-2 p-px">
+                        <legend className="sr-only">Pilihan jawaban</legend>
+                        {["A", "B", "C", "D", "E"].filter((key) => keyTarget[`option${key}`]).map((key) => (
+                            <label
+                                key={key}
+                                className={`flex cursor-pointer items-start gap-2.5 rounded-xl px-3 py-2.5 text-sm ring-1 ${newKey === key
+                                    ? "bg-emerald-50 text-emerald-900 ring-emerald-400 dark:bg-emerald-950 dark:text-emerald-100 dark:ring-emerald-700"
+                                    : "text-slate-700 ring-slate-200 hover:bg-slate-50 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"}`}
+                            >
+                                <input
+                                    type="radio"
+                                    name="answerKey"
+                                    checked={newKey === key}
+                                    onChange={() => setNewKey(key)}
+                                    className="mt-0.5 size-4 shrink-0 accent-emerald-600"
+                                />
+                                <span className="font-bold">{key}.</span>
+                                <MathText text={keyTarget[`option${key}`]} className="min-w-0" />
+                                {keyTarget.correctAnswer === key && <span className="ml-auto shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">Kunci sekarang</span>}
+                            </label>
+                        ))}
+                    </fieldset>
+                )}
+            </ConfirmModal>
         </>
     );
 }

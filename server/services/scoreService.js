@@ -1,4 +1,4 @@
-const { Question, Answer } = require('../models')
+const { Question, Answer, Attempt, sequelize } = require('../models')
 const { emitAttemptUpdate } = require('../utils/socket')
 
 // jawaban terakhir boleh datang terlambat 30 detik, karena WiFi lambat atau semua siswa selesai bersamaan
@@ -14,9 +14,9 @@ const getDeadline = (attempt, exam, tolerance = 0) => {
 
 // nilai akhir 0-100. PG dinilai otomatis (skor per jawaban PG ikut disimpan),
 // essay pakai skor dari guru (belum dinilai = 0)
-const calculateScore = async (attempt) => {
-    const questions = await Question.findAll({ where: { examId: attempt.examId } })
-    const answers = await Answer.findAll({ where: { attemptId: attempt.id } })
+const calculateScore = async (attempt, transaction) => {
+    const questions = await Question.findAll({ where: { examId: attempt.examId }, transaction })
+    const answers = await Answer.findAll({ where: { attemptId: attempt.id }, transaction })
 
     const scoredAnswers = []
     let totalPoint = 0
@@ -41,7 +41,7 @@ const calculateScore = async (attempt) => {
     }
 
     // skor PG disimpan sekaligus, supaya tetap cepat saat banyak siswa selesai bersamaan
-    await Answer.bulkCreate(scoredAnswers, { updateOnDuplicate: ['score'] })
+    await Answer.bulkCreate(scoredAnswers, { updateOnDuplicate: ['score'], transaction })
 
     if (totalPoint === 0) {
         return 0
@@ -50,13 +50,18 @@ const calculateScore = async (attempt) => {
     return Math.round((earnedPoint / totalPoint) * 10000) / 100
 }
 
+// baris attempt dikunci, supaya siswa tidak dinilai dengan kunci lama saat guru sedang membetulkan kunci jawaban
 const finishAttempt = async (attempt, finishedAt = new Date()) => {
-    const score = await calculateScore(attempt)
+    await sequelize.transaction(async (transaction) => {
+        await Attempt.findByPk(attempt.id, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction })
 
-    await attempt.update({
-        status: 'finished',
-        finishedAt,
-        score
+        const score = await calculateScore(attempt, transaction)
+
+        await attempt.update({
+            status: 'finished',
+            finishedAt,
+            score
+        }, { transaction })
     })
 
     emitAttemptUpdate(attempt)

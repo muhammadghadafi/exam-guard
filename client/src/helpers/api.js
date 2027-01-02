@@ -29,6 +29,10 @@ api.interceptors.response.use(
             error.response.data.message = "Data contoh tidak bisa diubah di versi demo. Coba buat data baru.";
         }
 
+        if (error.response?.data?.message === "Exam already has attempts, questions cannot be changed") {
+            error.response.data.message = "Soal tidak bisa diubah karena sudah ada siswa yang mulai. Kunci yang salah bisa dibetulkan di halaman ujian.";
+        }
+
         if (error.response?.status === 401 && localStorage.getItem("token") && !isLoggingOut) {
             isLoggingOut = true;
             localStorage.clear();

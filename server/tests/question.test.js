@@ -4,7 +4,7 @@ const fs = require('fs')
 const JSZip = require('jszip')
 const request = require('supertest')
 const app = require('../app')
-const { sequelize, Attempt } = require('../models')
+const { sequelize, Question, Attempt, Answer } = require('../models')
 const { resetDatabase, userIds, tokenOf } = require('./seedTest')
 
 const guruToken = tokenOf(userIds.guruSiti)
@@ -412,5 +412,196 @@ describe('POST /exams/:id/questions/import', () => {
         const response = await request(app).post(`/exams/${examId}/questions/import`).set('Authorization', otherGuruToken).send({ questions: [essayBody] })
 
         expect(response.status).toBe(403)
+    })
+})
+
+describe('PATCH /questions/:id/answer-key', () => {
+    const bagasToken = tokenOf(userIds.bagas)
+    const citraToken = tokenOf(userIds.citra)
+
+    let keyExamId
+    let questionIds
+    let aisyahAttemptId
+    let bagasAttemptId
+    let citraAttemptId
+
+    const fixKey = (questionId, correctAnswer) => {
+        return request(app).patch(`/questions/${questionId}/answer-key`).set('Authorization', guruToken).send({ correctAnswer })
+    }
+
+    const finishExam = (attemptId, token) => {
+        return request(app).post(`/student/attempts/${attemptId}/finish`).set('Authorization', token)
+    }
+
+    const doExam = async (token, answers) => {
+        const examToken = (await request(app).get(`/exams/${keyExamId}/token`).set('Authorization', guruToken)).body.token
+        const start = await request(app).post(`/student/exams/${keyExamId}/start`).set('Authorization', token).send({ token: examToken })
+        const attemptId = start.body.attempt.id
+
+        for (let i = 0; i < answers.length; i++) {
+            await request(app).put(`/student/attempts/${attemptId}/answers`).set('Authorization', token).send({ questionId: questionIds[i], answer: answers[i] })
+        }
+
+        return attemptId
+    }
+
+    const scoreOf = async (attemptId) => (await Attempt.findByPk(attemptId)).score
+    const keyOf = async (questionId) => (await Question.findByPk(questionId)).correctAnswer
+
+    // request dikirim saat transaksi lain belum selesai, lalu transaksi itu disimpan
+    const sendDuring = async (transaction, pendingRequest) => {
+        const response = pendingRequest.then((res) => res)
+
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        await transaction.commit()
+
+        return response
+    }
+
+    // kunci soal 1 salah: tertulis A, seharusnya B. Total 10 poin: PG 2 + PG 2 + essay 6
+    beforeAll(async () => {
+        const exam = await request(app).post('/exams').set('Authorization', guruToken).send({
+            title: 'Ujian dengan kunci salah',
+            subjectId: 3,
+            duration: 45,
+            startTime: new Date(Date.now() - 60 * 1000),
+            endTime: new Date(Date.now() + 60 * 60 * 1000),
+            classIds: [1]
+        })
+        keyExamId = exam.body.exam.id
+
+        await request(app).post(`/exams/${keyExamId}/questions/import`).set('Authorization', guruToken).send({
+            questions: [{ ...pgBody, correctAnswer: 'A' }, { ...pgBody, correctAnswer: 'C' }, { type: 'essay', text: 'Jelaskan', point: 6 }]
+        })
+        const response = await request(app).get(`/exams/${keyExamId}/questions`).set('Authorization', guruToken)
+        questionIds = response.body.questions.map((el) => el.id)
+
+        aisyahAttemptId = await doExam(siswaToken, ['B', 'C', 'Jawaban essay'])
+        bagasAttemptId = await doExam(bagasToken, ['A', 'C'])
+        citraAttemptId = await doExam(citraToken, ['B'])
+
+        await finishExam(aisyahAttemptId, siswaToken)
+        await finishExam(bagasAttemptId, bagasToken)
+
+        const essay = await Answer.findOne({ where: { attemptId: aisyahAttemptId, questionId: questionIds[2] } })
+        await request(app).patch(`/answers/${essay.id}/score`).set('Authorization', guruToken).send({ score: 6 })
+    })
+
+    test.each([['E'], ['Z'], [''], [null], [undefined], [{ a: 1 }]])('invalid key %p → 400, nothing changed', async (correctAnswer) => {
+        const response = await fixKey(questionIds[0], correctAnswer)
+
+        expect(response.status).toBe(400)
+        expect(await keyOf(questionIds[0])).toBe('A')
+        expect(await scoreOf(aisyahAttemptId)).toBe(80)
+    })
+
+    test('essay question → 400', async () => {
+        const response = await fixKey(questionIds[2], 'B')
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Essay question has no answer key')
+    })
+
+    test('other guru or siswa → 403, without login → 401, not found → 404', async () => {
+        const url = `/questions/${questionIds[0]}/answer-key`
+        const otherGuru = await request(app).patch(url).set('Authorization', otherGuruToken).send({ correctAnswer: 'B' })
+        const siswa = await request(app).patch(url).set('Authorization', siswaToken).send({ correctAnswer: 'B' })
+        const noLogin = await request(app).patch(url).send({ correctAnswer: 'B' })
+        const notFound = await fixKey(99999, 'B')
+
+        expect(otherGuru.status).toBe(403)
+        expect(siswa.status).toBe(403)
+        expect(noLogin.status).toBe(401)
+        expect(notFound.status).toBe(404)
+        expect(await keyOf(questionIds[0])).toBe('A')
+    })
+
+    test('recalculation fails halfway → key and scores stay the same', async () => {
+        const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => { })
+        const originalBulkCreate = Answer.bulkCreate.bind(Answer)
+        const bulkCreate = jest.spyOn(Answer, 'bulkCreate')
+            .mockImplementationOnce(originalBulkCreate)
+            .mockRejectedValueOnce(new Error('database down'))
+
+        const response = await fixKey(questionIds[0], 'B')
+
+        consoleLog.mockRestore()
+        bulkCreate.mockRestore()
+
+        expect(response.status).toBe(500)
+        expect(await keyOf(questionIds[0])).toBe('A')
+        expect(await scoreOf(aisyahAttemptId)).toBe(80)
+        expect(await scoreOf(bagasAttemptId)).toBe(40)
+    })
+
+    test('wrong key fixed → finished scores recalculated, essay score and finish time kept', async () => {
+        const before = await Attempt.findByPk(aisyahAttemptId)
+        const response = await fixKey(questionIds[0], 'B')
+        const after = await Attempt.findByPk(aisyahAttemptId)
+
+        expect(response.status).toBe(200)
+        expect(response.body.question).toMatchObject({ id: questionIds[0], correctAnswer: 'B' })
+        expect(response.body.question).not.toHaveProperty('Exam')
+        expect(response.body.totalRecalculated).toBe(2)
+        expect(after.score).toBe(100)
+        expect(after.finishedAt).toEqual(before.finishedAt)
+        expect(await scoreOf(bagasAttemptId)).toBe(20)
+
+        // poin per soal di halaman detail siswa ikut berubah
+        const answer = await Answer.findOne({ where: { attemptId: bagasAttemptId, questionId: questionIds[0] } })
+        expect(answer.score).toBe(0)
+    })
+
+    test('student still doing the exam → new key is used when finished', async () => {
+        expect((await Attempt.findByPk(citraAttemptId)).status).toBe('ongoing')
+
+        await finishExam(citraAttemptId, citraToken)
+
+        expect(await scoreOf(citraAttemptId)).toBe(20)
+    })
+
+    describe('at the same moment', () => {
+        beforeEach(async () => {
+            await fixKey(questionIds[0], 'A')
+            await Attempt.update({ status: 'ongoing', finishedAt: null, score: null }, { where: { id: citraAttemptId } })
+        })
+
+        // kunci soal 1 sedang diganti ke B, belum tersimpan
+        const startFixing = async () => {
+            const transaction = await sequelize.transaction()
+            const question = await Question.findByPk(questionIds[0])
+
+            await question.update({ correctAnswer: 'B' }, { transaction })
+            await Attempt.findAll({ where: { examId: keyExamId }, lock: transaction.LOCK.NO_KEY_UPDATE, transaction })
+
+            return transaction
+        }
+
+        test('student is being graded with the old key → recalculated too', async () => {
+            const transaction = await sequelize.transaction()
+            await Attempt.update({ status: 'finished', finishedAt: new Date(), score: 0 }, { where: { id: citraAttemptId }, transaction })
+
+            const response = await sendDuring(transaction, fixKey(questionIds[0], 'B'))
+
+            expect(response.body.totalRecalculated).toBe(3)
+            expect(await scoreOf(citraAttemptId)).toBe(20)
+        })
+
+        test('student finishes while the key is being changed → graded with the new key', async () => {
+            const transaction = await startFixing()
+            const response = await sendDuring(transaction, finishExam(citraAttemptId, citraToken))
+
+            expect(response.status).toBe(200)
+            expect(await scoreOf(citraAttemptId)).toBe(20)
+        })
+
+        test('essay is scored while the key is being changed → new key is used', async () => {
+            const essay = await Answer.findOne({ where: { attemptId: aisyahAttemptId, questionId: questionIds[2] } })
+            const transaction = await startFixing()
+            const response = await sendDuring(transaction, request(app).patch(`/answers/${essay.id}/score`).set('Authorization', guruToken).send({ score: 6 }))
+
+            expect(response.body.attemptScore).toBe(100)
+            expect(await scoreOf(aisyahAttemptId)).toBe(100)
+        })
     })
 })

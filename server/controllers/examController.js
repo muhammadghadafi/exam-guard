@@ -87,11 +87,13 @@ class ExamController {
             })
 
             const totalQuestions = await Question.count({ where: { examId: id } })
+            const totalAttempts = await Attempt.count({ where: { examId: id } })
 
             res.status(200).json({
                 message: `Success read exam with id ${id}`,
                 exam,
-                totalQuestions
+                totalQuestions,
+                totalAttempts
             })
         } catch (err) {
             next(err)

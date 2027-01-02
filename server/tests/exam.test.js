@@ -66,6 +66,16 @@ describe('GET /exams/:id', () => {
         expect(response.body.exam.Subject.name).toBe('Matematika')
     })
 
+    test('total attempts tells whether students have started', async () => {
+        const before = await request(app).get('/exams/1').set('Authorization', guruToken)
+        const attempt = await Attempt.create({ examId: 1, studentId: userIds.aisyah, startedAt: new Date() })
+        const after = await request(app).get('/exams/1').set('Authorization', guruToken)
+        await attempt.destroy()
+
+        expect(before.body.totalAttempts).toBe(0)
+        expect(after.body.totalAttempts).toBe(1)
+    })
+
     test('other guru exam → 403', async () => {
         const response = await request(app).get('/exams/2').set('Authorization', guruToken)
 

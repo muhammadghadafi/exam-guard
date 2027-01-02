@@ -2,6 +2,7 @@ const path = require('path')
 const { Question, Exam, Attempt, Image, sequelize } = require('../models')
 const { parseWordQuestion } = require('../helpers/wordQuestion')
 const { saveImage, hasImage, removeImage } = require('../helpers/imageStorage')
+const { calculateScore } = require('../services/scoreService')
 
 // alamat gambar dari pratinjau import, hanya file di folder uploads yang namanya dibuat server
 const uploadedImagePattern = /^\/uploads\/\d+-[a-f0-9]{12}\.(jpg|png|webp)$/
@@ -133,6 +134,62 @@ class QuestionController {
             })
         } catch (err) {
             await removeImage(newImgUrl)
+            next(err)
+        }
+    }
+
+    // kunci yang salah boleh dibetulkan walaupun ujian sudah berjalan, nilai siswa yang sudah selesai dihitung ulang
+    static async updateAnswerKey(req, res, next) {
+        try {
+            const { id } = req.params
+            const { userId, role } = req.loginInfo
+            const { correctAnswer } = req.body
+
+            const question = await Question.findByPk(id, { include: Exam })
+
+            if (!question) {
+                throw { name: "NotFound" }
+            }
+
+            if (role !== 'Admin' && question.Exam.teacherId !== userId) {
+                throw { name: "Forbidden" }
+            }
+
+            if (question.type !== 'pg') {
+                throw { name: "BadRequest", message: 'Essay question has no answer key' }
+            }
+
+            // satu transaksi: kalau gagal di tengah, kunci dan semua nilai kembali seperti semula
+            const totalRecalculated = await sequelize.transaction(async (transaction) => {
+                await question.update({ correctAnswer: correctAnswer || null }, { transaction })
+
+                // dikunci supaya siswa yang selesai bersamaan tidak terlewat
+                const attempts = await Attempt.findAll({
+                    where: { examId: question.examId },
+                    order: [['id', 'ASC']],
+                    lock: transaction.LOCK.NO_KEY_UPDATE,
+                    transaction
+                })
+                const finishedAttempts = attempts.filter((el) => el.status === 'finished')
+
+                for (const attempt of finishedAttempts) {
+                    const score = await calculateScore(attempt, transaction)
+                    await attempt.update({ score }, { transaction })
+                }
+
+                return finishedAttempts.length
+            })
+
+            delete question.dataValues.Exam
+            delete question.dataValues.createdAt
+            delete question.dataValues.updatedAt
+
+            res.status(200).json({
+                message: `Success fix answer key of question with id ${id}`,
+                question,
+                totalRecalculated
+            })
+        } catch (err) {
             next(err)
         }
     }

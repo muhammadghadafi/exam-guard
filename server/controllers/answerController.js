@@ -1,4 +1,4 @@
-const { Answer, Question, Attempt, Exam } = require('../models')
+const { Answer, Question, Attempt, Exam, sequelize } = require('../models')
 const { calculateScore } = require('../services/scoreService')
 
 class AnswerController {
@@ -38,11 +38,18 @@ class AnswerController {
                 throw { name: "BadRequest", message: `Score must be between 0 and ${maxScore}` }
             }
 
-            await answer.update({ score: parsedScore })
-
             // nilai akhir dihitung ulang setelah essay dinilai
-            const attemptScore = await calculateScore(answer.Attempt)
-            await answer.Attempt.update({ score: attemptScore })
+            // baris attempt dikunci, supaya tetap benar kalau kunci jawaban sedang dibetulkan di saat yang sama
+            const attemptScore = await sequelize.transaction(async (transaction) => {
+                const attempt = await Attempt.findByPk(answer.attemptId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction })
+
+                await answer.update({ score: parsedScore }, { transaction })
+
+                const finalScore = await calculateScore(attempt, transaction)
+                await attempt.update({ score: finalScore }, { transaction })
+
+                return finalScore
+            })
 
             res.status(200).json({
                 message: `Success score answer with id ${id}`,

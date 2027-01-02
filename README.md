@@ -26,7 +26,7 @@ Siswa yang keluar dari halaman ujian langsung diperingatkan. Setelah mencapai ba
 - **Kuat untuk ujian serentak**: simulasi 360 siswa dengan 45 soal di satu laptop menyimpan 16.200 jawaban tanpa ada yang gagal, dan nilai semuanya cocok dengan hitungan terpisah
 - **Monitor realtime** untuk guru (socket.io) dan buka kunci siswa
 - **Soal lengkap**: pilihan ganda & essay, gambar, rumus matematika (KaTeX), import soal dari Word dengan pratinjau sebelum disimpan
-- **Nilai otomatis** untuk pilihan ganda, penilaian essay manual, grafik & export Excel
+- **Nilai otomatis** untuk pilihan ganda, penilaian essay manual, grafik & export Excel. Kunci jawaban yang salah bisa dibetulkan walaupun ujian sudah berjalan, nilai siswa dihitung ulang otomatis
 - **Import siswa dari Excel** + kartu login otomatis
 - **PWA**, mode gelap, responsif di HP dan desktop
 
@@ -34,7 +34,7 @@ Siswa yang keluar dari halaman ujian langsung diperingatkan. Setelah mencapai ba
 
 | Folder | Isi |
 |---|---|
-| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (299 test) |
+| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (315 test) |
 | [`client/`](client/README.md) | Web: React 19, Vite, Tailwind CSS v4, React Router, Recharts, KaTeX, PWA |
 | `docs/` | Screenshot untuk README |
 | `PLAN.md` | Rencana dan checklist pengerjaan |

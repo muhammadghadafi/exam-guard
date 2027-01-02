@@ -161,6 +161,13 @@ describe('Sample data is protected', () => {
         expect(save.status).toBe(403)
     })
 
+    test('answer key of a sample question cannot be changed', async () => {
+        const response = await request(app).patch('/questions/1/answer-key').set('Authorization', adminToken).send({ correctAnswer: 'A' })
+
+        expect(response.status).toBe(403)
+        expect(response.body.message).toBe(sampleMessage)
+    })
+
     test('no login → still 401', async () => {
         const response = await request(app).delete('/classes/1')
 

@@ -167,7 +167,7 @@ npm run migrateTest   # sekali saja / setiap ada migration baru
 npm test
 ```
 
-Hasil saat ini: 9 file test, 299 test lolos.
+Hasil saat ini: 9 file test, 315 test lolos.
 
 ## Deploy demo online
 
@@ -374,7 +374,9 @@ Response `200`:
 ```
 
 #### `GET /exams/:id`
-Response `200`: `{ "message": "...", "exam": { ... }, "totalQuestions": 6 }`
+Response `200`: `{ "message": "...", "exam": { ... }, "totalQuestions": 6, "totalAttempts": 0 }`
+
+`totalAttempts` adalah jumlah siswa yang sudah mulai. Kalau lebih dari 0, soal tidak bisa diubah lagi, kecuali kunci jawabannya.
 
 #### `POST /exams`
 Body:
@@ -439,6 +441,25 @@ Error `400`:
 
 #### `PUT /questions/:id`
 Body sama seperti `POST`. Kalau ada gambar baru, gambar lama dihapus.
+
+#### `PATCH /questions/:id/answer-key`
+Membetulkan kunci jawaban yang salah. Bisa dilakukan kapan saja, termasuk saat ujian berjalan atau sudah selesai.
+- Nilai siswa yang sudah selesai dihitung ulang. Nilai essay dan waktu selesainya tidak berubah.
+- Siswa yang masih mengerjakan dinilai dengan kunci baru saat selesai.
+- Kalau gagal di tengah, kunci dan semua nilai kembali seperti semula.
+
+Body:
+```json
+{ "correctAnswer": "B" }
+```
+Response `200`, `totalRecalculated` adalah jumlah siswa yang nilainya dihitung ulang:
+```json
+{ "message": "Success fix answer key of question with id 1", "question": { "id": 1, "type": "pg", ..., "correctAnswer": "B", "point": 2 }, "totalRecalculated": 32 }
+```
+Error `400`:
+- `Essay question has no answer key`
+- `Correct answer must be A, B, C, D, or E`
+- `Correct answer option is empty`
 
 #### `DELETE /questions/:id`
 Response `200`. Gambar soal ikut dihapus.

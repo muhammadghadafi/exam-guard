@@ -49,6 +49,7 @@ Web tidak bisa mengendalikan HP siswa, jadi strateginya **deteksi + tindak** sec
 | GET | `/exams/:id/token` | ✅ | Admin, Guru pemilik |
 | GET/POST | `/exams/:id/questions` (+ gambar) | ✅ | Admin, Guru pemilik |
 | PUT/DELETE | `/questions/:id` | ✅ | Admin, Guru pemilik |
+| PATCH | `/questions/:id/answer-key` (boleh setelah ujian berjalan, nilai dihitung ulang) | ✅ | Admin, Guru pemilik |
 | POST | `/exams/:id/questions/import/preview` (Word `.docx`), `/exams/:id/questions/import/image` (gambar di pratinjau), `/exams/:id/questions/import` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/monitor` | ✅ | Admin, Guru pemilik |
 | GET | `/exams/:id/results` | ✅ | Admin, Guru pemilik |
@@ -119,7 +120,7 @@ Nama file/folder baru di luar daftar ini diusulkan dulu ke user.
 - [x] Test per entitas
 - [x] Cek keamanan + test akhir (153 test lolos, audit 0 high. Tes manual Postman di-skip karena sudah tercakup test otomatis)
 - [x] README (+ panduan WiFi ujian untuk admin IT)
-- [ ] Tes di HP asli setelah client jadi: ALLOWED_IP dengan IP WiFi asli, deteksi keluar web + peringatan, monitor realtime guru, buka file Excel di Excel/Sheets
+- [x] Tes setelah client jadi: ALLOWED_IP dengan IP WiFi asli dan monitor realtime (dari laptop), deteksi keluar web + peringatan (di iPhone asli), file Excel dibuka di Microsoft Excel
 
 ---
 
@@ -136,7 +137,7 @@ Semua aset (font, ikon, KaTeX) di-bundle, tanpa CDN, supaya jalan di WiFi ujian 
 | `/student/attempts/:id` | `ExamRoom` (layar ujian) | Siswa |
 | `/exams` | `Exams` | Admin, Guru |
 | `/exams/add`, `/exams/:id/edit` | `AddExam`, `EditExam` | Admin, Guru |
-| `/exams/:id` | `ExamDetail` (soal + token) | Admin, Guru |
+| `/exams/:id` | `ExamDetail` (soal + token + betulkan kunci) | Admin, Guru |
 | `/exams/:id/token` | `TokenProjector` (layar penuh + hitung mundur) | Admin, Guru |
 | `/exams/:id/questions/add`, `/exams/:id/questions/:questionId/edit` | `AddQuestion`, `EditQuestion` | Admin, Guru |
 | `/exams/:id/questions/import` | `ImportQuestions` (upload Word + pratinjau) | Admin, Guru |
@@ -193,7 +194,9 @@ Tenang & terpercaya: teal tua + aksen amber, font Plus Jakarta Sans. Mode gelap 
 - [x] Lint, build, audit, cek keamanan client
 - [x] Import soal dari Word: halaman ImportQuestions + template-soal.docx
 - [x] Layar HP tetap nyala selama ujian + peringatan di layar mulai
-- [ ] Tes di HP asli lewat WiFi
+- [x] Betulkan kunci jawaban setelah ujian berjalan, nilai siswa dihitung ulang
+- [x] Tes di iPhone asli: layar tetap nyala selama ujian, pindah aplikasi dihitung pelanggaran
+- [ ] Tes di HP Android asli: layar penuh, layar tetap nyala, pindah aplikasi dihitung pelanggaran
 
 ---
 
