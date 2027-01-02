@@ -16,6 +16,9 @@ import SilentVideo from "../components/SilentVideo";
 
 const lockedMessage = "Your exam is locked, please contact your teacher";
 
+// WiFi macet: permintaan dianggap gagal setelah 15 detik, lalu dikirim ulang
+const requestConfig = { timeout: 15000 };
+
 // Pesan server diterjemahkan supaya mudah dipahami siswa
 const messages = {
     "Please connect to the school WiFi": "Sambungkan HP ke WiFi sekolah dulu.",
@@ -43,23 +46,27 @@ export default function ExamRoom() {
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [finishing, setFinishing] = useState(false);
     const [saveStatus, setSaveStatus] = useState("saved");
+    const [isTimeUp, setIsTimeUp] = useState(false);
+    const [totalUnsent, setTotalUnsent] = useState(() => Object.keys(JSON.parse(localStorage.getItem(`unsent-${id}`) || "{}")).length);
 
     // ref dipakai di event listener (nilainya selalu terbaru)
     const statusRef = useRef("ongoing");
     const hasStartedRef = useRef(false);
+    const isTimeUpRef = useRef(false);
+    const isFinishing = useRef(false);
     const lastViolationAt = useRef(0);
     const pendingViolations = useRef([]);
     const essayTimers = useRef({});
-    const essayDrafts = useRef({});
     const savingQuestions = useRef({});
-    const queuedAnswers = useRef({});
-    const unsavedAnswers = useRef({});
+    // jawaban terbaru per soal yang belum dipastikan tersimpan di server
+    const unsentAnswers = useRef({});
     const silentVideo = useRef(null);
 
     useEffect(() => {
         statusRef.current = status;
         hasStartedRef.current = hasStarted;
-    }, [status, hasStarted]);
+        isTimeUpRef.current = isTimeUp;
+    }, [status, hasStarted, isTimeUp]);
 
     // Menangani error server: terkunci / selesai / waktu habis jadi tampilan khusus.
     // Mengembalikan pesan untuk ditampilkan, atau null kalau sudah ditangani
@@ -91,9 +98,13 @@ export default function ExamRoom() {
 
             const { data } = await api.get(`/student/attempts/${id}`);
 
+            // jawaban yang belum sempat terkirim dipakai lagi, lalu dikirim ulang otomatis
+            unsentAnswers.current = JSON.parse(localStorage.getItem(`unsent-${id}`) || "{}");
+            handleUnsent("error");
+
             setAttempt(data.attempt);
             setExam(data.exam);
-            setQuestions(data.questions);
+            setQuestions(data.questions.map((el) => (el.id in unsentAnswers.current ? { ...el, answer: unsentAnswers.current[el.id] } : el)));
             setOffset(new Date(data.attempt.serverTime).getTime() - Date.now());
             setStatus("ongoing");
             // setelah kunci dibuka guru: tampilkan lagi layar mulai supaya masuk layar penuh lagi
@@ -110,36 +121,53 @@ export default function ExamRoom() {
         }
     }
 
-    // Menyimpan satu jawaban. Per soal dikirim berurutan supaya jawaban lama tidak menimpa yang baru
-    async function saveAnswer(questionId, answer) {
-        if (savingQuestions.current[questionId]) {
-            queuedAnswers.current[questionId] = answer;
+    // Mencatat di HP jawaban yang belum terkirim, supaya tidak hilang kalau halaman dimuat ulang
+    function handleUnsent(nextStatus) {
+        const total = Object.keys(unsentAnswers.current).length;
+
+        if (total > 0) {
+            localStorage.setItem(`unsent-${id}`, JSON.stringify(unsentAnswers.current));
+        } else {
+            localStorage.removeItem(`unsent-${id}`);
+        }
+
+        setTotalUnsent(total);
+        setSaveStatus(total > 0 ? nextStatus : "saved");
+    }
+
+    // Mengirim jawaban terbaru satu soal. Satu soal satu kiriman dulu, supaya jawaban lama tidak menimpa yang baru
+    async function saveAnswer(questionId) {
+        if (savingQuestions.current[questionId] || !(questionId in unsentAnswers.current)) {
             return;
         }
+
+        const answer = unsentAnswers.current[questionId];
 
         try {
             savingQuestions.current[questionId] = true;
             setSaveStatus("saving");
 
-            await api.put(`/student/attempts/${id}/answers`, { questionId, answer });
+            const { data } = await api.put(`/student/attempts/${id}/answers`, { questionId, answer }, requestConfig);
 
-            delete unsavedAnswers.current[questionId];
-            setSaveStatus(Object.keys(unsavedAnswers.current).length > 0 ? "error" : "saved");
-        } catch (error) {
-            const message = handleServerError(error, "Gagal menyimpan jawaban.");
+            // batas waktu bisa berubah kalau guru menambah waktu
+            setAttempt((oldValue) => ({ ...oldValue, deadline: data.deadline }));
 
-            if (message) {
-                unsavedAnswers.current[questionId] = answer;
-                setSaveStatus("error");
+            // dihapus dari catatan, kecuali siswa sudah mengganti jawabannya selama dikirim
+            if (unsentAnswers.current[questionId] === answer) {
+                delete unsentAnswers.current[questionId];
             }
+
+            handleUnsent("saving");
+        } catch (error) {
+            // jawabannya tetap tercatat dan dikirim lagi tiap 5 detik (kalau terkunci: setelah dibuka guru)
+            handleServerError(error, "");
+            handleUnsent("error");
         } finally {
             savingQuestions.current[questionId] = false;
 
-            if (questionId in queuedAnswers.current) {
-                const nextAnswer = queuedAnswers.current[questionId];
-
-                delete queuedAnswers.current[questionId];
-                saveAnswer(questionId, nextAnswer);
+            // jawabannya diganti selama dikirim: kirim yang baru (essay yang masih diketik menunggu siswa berhenti)
+            if (questionId in unsentAnswers.current && unsentAnswers.current[questionId] !== answer && !essayTimers.current[questionId]) {
+                saveAnswer(questionId);
             }
         }
     }
@@ -165,9 +193,15 @@ export default function ExamRoom() {
         }
     }
 
+    // Kirim semua yang tertunda: jawaban (termasuk essay yang sedang diketik), lalu laporan pelanggaran
+    function handleSendAll() {
+        Object.keys(unsentAnswers.current).forEach((questionId) => saveAnswer(Number(questionId)));
+        pendingViolations.current.splice(0).forEach((type) => sendViolation(type));
+    }
+
     // Siswa keluar dari halaman ujian: 1 laporan per kejadian (blur + pindah tab + keluar layar penuh dihitung sekali)
     function reportViolation(type) {
-        if (statusRef.current !== "ongoing" || !hasStartedRef.current) {
+        if (statusRef.current !== "ongoing" || !hasStartedRef.current || isTimeUpRef.current) {
             return;
         }
 
@@ -177,6 +211,7 @@ export default function ExamRoom() {
 
         lastViolationAt.current = Date.now();
         setWarning((oldValue) => oldValue || { violationCount: null, maxViolation: null });
+        handleSendAll();
         sendViolation(type);
     }
 
@@ -230,17 +265,19 @@ export default function ExamRoom() {
         window.addEventListener("beforeunload", handleBeforeUnload);
         window.addEventListener("popstate", handlePopState);
 
-        // tiap 5 detik: kirim ulang jawaban / pelanggaran yang gagal
+        // tiap 5 detik: kirim semua yang tertunda
         const retryTimer = setInterval(() => {
             if (statusRef.current !== "ongoing") {
                 return;
             }
 
-            Object.entries(unsavedAnswers.current).forEach(([questionId, answer]) => saveAnswer(Number(questionId), answer));
-
-            if (pendingViolations.current.length > 0) {
-                sendViolation(pendingViolations.current.shift());
+            // waktu habis tapi belum terkirim semua (misalnya WiFi putus)
+            if (isTimeUpRef.current) {
+                handleFinish(true);
+                return;
             }
+
+            handleSendAll();
 
             // layar tetap nyala: putar lagi videonya kalau terhenti (misalnya ada telepon masuk)
             if (hasStartedRef.current && !document.hidden) {
@@ -289,20 +326,20 @@ export default function ExamRoom() {
     function handleAnswer(question, value) {
         setQuestions((oldValue) => oldValue.map((el) => (el.id === question.id ? { ...el, answer: value } : el)));
 
+        // dicatat dulu di HP, baru dikirim
+        unsentAnswers.current[question.id] = value;
+        handleUnsent("saving");
+
         if (question.type === "pg") {
-            saveAnswer(question.id, value);
+            saveAnswer(question.id);
             return;
         }
 
-        // essay disimpan 1 detik setelah berhenti mengetik
+        // essay dikirim 1 detik setelah berhenti mengetik
         clearTimeout(essayTimers.current[question.id]);
-        essayDrafts.current[question.id] = value;
-        setSaveStatus("saving");
-
         essayTimers.current[question.id] = setTimeout(() => {
             delete essayTimers.current[question.id];
-            delete essayDrafts.current[question.id];
-            saveAnswer(question.id, value);
+            saveAnswer(question.id);
         }, 1000);
     }
 
@@ -324,46 +361,58 @@ export default function ExamRoom() {
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // Selesaikan ujian. isAuto = waktu habis (tetap dikirim walaupun ada jawaban gagal tersimpan)
+    // Selesaikan ujian setelah semuanya terkirim. isAuto = waktu habis (kalau gagal, dicoba lagi tiap 5 detik)
     async function handleFinish(isAuto = false) {
+        if (isFinishing.current) {
+            return;
+        }
+
         try {
+            isFinishing.current = true;
             setFinishing(true);
 
-            // kirim semua jawaban essay yang belum terkirim + yang gagal
-            Object.keys(essayTimers.current).forEach((questionId) => {
-                clearTimeout(essayTimers.current[questionId]);
-                saveAnswer(Number(questionId), essayDrafts.current[questionId]);
-            });
-            essayTimers.current = {};
-            essayDrafts.current = {};
-            Object.entries(unsavedAnswers.current).forEach(([questionId, answer]) => saveAnswer(Number(questionId), answer));
+            handleSendAll();
 
             // tunggu penyimpanan selesai (maksimal 5 detik)
-            for (let i = 0; i < 50; i++) {
-                const isSaving = Object.values(savingQuestions.current).some(Boolean) || Object.keys(queuedAnswers.current).length > 0;
+            let isSaving = true;
 
-                if (!isSaving) {
-                    break;
-                }
-
+            for (let i = 0; i < 50 && isSaving; i++) {
                 await new Promise((resolve) => setTimeout(resolve, 100));
+                isSaving = Object.values(savingQuestions.current).some(Boolean);
             }
 
-            if (!isAuto && Object.keys(unsavedAnswers.current).length > 0) {
-                showNotification("Ada jawaban yang belum tersimpan. Periksa WiFi lalu coba lagi.");
+            if (isSaving || Object.keys(unsentAnswers.current).length > 0 || pendingViolations.current.length > 0) {
+                if (!isAuto) {
+                    showNotification("Ada jawaban yang belum tersimpan. Periksa WiFi lalu coba lagi.");
+                }
+
                 return;
             }
 
-            await api.post(`/student/attempts/${id}/finish`);
+            // waktu di HP habis: cek dulu ke server, siapa tahu guru menambah waktu atau jam HP berubah
+            if (isAuto) {
+                const { data } = await api.get(`/student/attempts/${id}`, requestConfig);
+
+                if (new Date(data.attempt.deadline) > new Date(data.attempt.serverTime)) {
+                    setAttempt(data.attempt);
+                    setOffset(new Date(data.attempt.serverTime).getTime() - Date.now());
+                    setIsTimeUp(false);
+                    showNotification("Waktu ujian masih ada, silakan lanjut.", "success");
+                    return;
+                }
+            }
+
+            await api.post(`/student/attempts/${id}/finish`, null, requestConfig);
 
             setStatus("finished");
         } catch (error) {
             const message = handleServerError(error, "Gagal menyelesaikan ujian.");
 
-            if (message) {
+            if (message && !isAuto) {
                 showNotification(message);
             }
         } finally {
+            isFinishing.current = false;
             setFinishing(false);
             setIsConfirmOpen(false);
         }
@@ -371,7 +420,7 @@ export default function ExamRoom() {
 
     // Dipanggil Timer saat waktu habis
     const handleTimeUp = useCallback(() => {
-        showNotification("Waktu habis, jawaban dikirim otomatis.", "warning");
+        setIsTimeUp(true);
         handleFinish(true);
     }, []);
 
@@ -393,7 +442,12 @@ export default function ExamRoom() {
                             <CircleCheck className="size-11 text-accent-400" />
                         </div>
                         <h1 className="text-2xl font-bold">Ujian selesai</h1>
-                        <p className="mt-2 text-primary-100">Jawabanmu sudah tersimpan. Nilai akan diumumkan oleh guru.</p>
+                        <p className="mt-2 text-primary-100">{totalUnsent > 0 ? "Waktu ujian sudah habis." : "Jawabanmu sudah tersimpan."} Nilai akan diumumkan oleh guru.</p>
+                        {totalUnsent > 0 && (
+                            <p className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-sm text-primary-50">
+                                <b>{totalUnsent} jawaban terakhir tidak sempat terkirim</b> karena koneksi terputus. Tunjukkan layar ini ke guru pengawas.
+                            </p>
+                        )}
                         {isDemo && (
                             <p className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-sm text-primary-50">
                                 Versi demo: keluar, lalu masuk sebagai Guru. Jawaban dan nilai <b>{user?.name}</b> ada di halaman Hasil.
@@ -483,7 +537,7 @@ export default function ExamRoom() {
                             <p className="truncate text-xs font-medium text-primary-700">{exam?.Subject?.name}</p>
                             <h1 className="truncate text-sm font-bold text-slate-900 sm:text-base">{exam?.title}</h1>
                         </div>
-                        <Timer deadline={attempt.deadline} offset={offset} onTimeUp={handleTimeUp} />
+                        <Timer key={`${attempt.deadline}-${offset}`} deadline={attempt.deadline} offset={offset} onTimeUp={handleTimeUp} />
                         <button
                             type="button"
                             onClick={() => setIsNavOpen(true)}
@@ -729,6 +783,17 @@ export default function ExamRoom() {
                                 onClick={handleStartExam}
                                 className="mt-6 h-12 w-full bg-white! text-red-800! hover:bg-red-50!"
                             />
+                        </div>
+                    </div>
+                )}
+
+                {/* Waktu habis: jawaban terakhir sedang dikirim */}
+                {isTimeUp && (
+                    <div className="fixed inset-0 z-50 flex overflow-y-auto bg-primary-900/95 p-6 text-white backdrop-blur" role="status">
+                        <div className="m-auto w-full max-w-sm text-center">
+                            <LoaderCircle className="mx-auto mb-5 size-10 animate-spin text-accent-400" />
+                            <h2 className="text-xl font-bold">Waktu habis</h2>
+                            <p className="mt-2 text-primary-100">Jawabanmu sedang dikirim. Kalau koneksi terputus, tunggu saja dan jangan tutup halaman ini.</p>
                         </div>
                     </div>
                 )}

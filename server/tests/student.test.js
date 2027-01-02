@@ -1,6 +1,7 @@
 process.env.NODE_ENV = 'test'
 
 const request = require('supertest')
+const jwt = require('jsonwebtoken')
 const app = require('../app')
 const { sequelize, Exam, Attempt, Violation } = require('../models')
 const { resetDatabase, userIds, tokenOf } = require('./seedTest')
@@ -90,6 +91,18 @@ describe('POST /student/exams/:id/start', () => {
 
         expect(response.status).toBe(200)
         expect(response.body.attempt.id).toBe(first.id)
+    })
+
+    test('login almost expired → start gives a new login token for the whole exam', async () => {
+        const oldToken = jwt.sign({ id: userIds.aisyah }, process.env.SECRET_KEY, { expiresIn: 60 })
+        const response = await startExam(examToken, `Bearer ${oldToken}`)
+
+        expect(response.status).toBe(200)
+
+        const payload = jwt.verify(response.body.access_token, process.env.SECRET_KEY)
+
+        expect(payload.id).toBe(userIds.aisyah)
+        expect(payload.exp - payload.iat).toBe(24 * 60 * 60)
     })
 
     test('expired token → 400', async () => {
@@ -245,10 +258,35 @@ describe('Locked & time up', () => {
         await Exam.update({ maxViolation: 3 }, { where: { id: 1 } })
     })
 
+    test('guru adds time → new deadline is sent with the next saved answer', async () => {
+        const start = await startExam(examToken, citraToken)
+        const attempt = start.body.attempt
+        await Exam.update({ duration: 100 }, { where: { id: 1 } })
+
+        const response = await request(app).put(`/student/attempts/${attempt.id}/answers`).set('Authorization', citraToken)
+            .send({ questionId: 1, answer: 'A' })
+        await Exam.update({ duration: 90 }, { where: { id: 1 } })
+
+        expect(response.status).toBe(200)
+        expect(new Date(response.body.deadline) - new Date(attempt.startedAt)).toBe(100 * 60 * 1000)
+    })
+
+    test('answer sent 10 seconds after time up is still saved', async () => {
+        const start = await startExam(examToken, citraToken)
+        const attemptId = start.body.attempt.id
+        await Attempt.update({ startedAt: new Date(Date.now() - (90 * 60 + 10) * 1000) }, { where: { id: attemptId } })
+
+        const response = await request(app).put(`/student/attempts/${attemptId}/answers`).set('Authorization', citraToken)
+            .send({ questionId: 1, answer: 'B' })
+
+        expect(response.status).toBe(200)
+    })
+
     test('time up → 400 and attempt finished automatically', async () => {
         const start = await startExam(examToken, citraToken)
         const attemptId = start.body.attempt.id
-        await Attempt.update({ startedAt: new Date(Date.now() - 91 * 60 * 1000) }, { where: { id: attemptId } })
+        const startedAt = new Date(Date.now() - 91 * 60 * 1000)
+        await Attempt.update({ startedAt }, { where: { id: attemptId } })
 
         const response = await request(app).put(`/student/attempts/${attemptId}/answers`).set('Authorization', citraToken)
             .send({ questionId: 1, answer: 'B' })
@@ -258,5 +296,17 @@ describe('Locked & time up', () => {
 
         const attempt = await Attempt.findByPk(attemptId)
         expect(attempt.status).toBe('finished')
+        expect(attempt.finishedAt - startedAt).toBe(90 * 60 * 1000)
+    })
+
+    test('guru opens results after time up → attempt finished at the deadline', async () => {
+        const startedAt = new Date(Date.now() - 5 * 60 * 60 * 1000)
+        await Attempt.update({ startedAt }, { where: { examId: 1, studentId: userIds.gita } })
+
+        const response = await request(app).get('/exams/1/results').set('Authorization', guruToken)
+        const result = response.body.results.find((el) => el.Student.id === userIds.gita)
+
+        expect(result.status).toBe('finished')
+        expect(new Date(result.finishedAt) - startedAt).toBe(90 * 60 * 1000)
     })
 })

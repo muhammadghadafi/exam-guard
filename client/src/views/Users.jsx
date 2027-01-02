@@ -275,7 +275,9 @@ export default function Users() {
             <ConfirmModal
                 open={!!deleteTarget}
                 title={`Hapus ${deleteTarget?.name}?`}
-                message="Akun akan dihapus permanen. Guru yang masih punya ujian tidak bisa dihapus."
+                message={deleteTarget?.role === "Siswa"
+                    ? "Akun akan dihapus permanen, termasuk semua jawaban dan nilai ujiannya."
+                    : "Akun akan dihapus permanen. Guru yang masih punya ujian tidak bisa dihapus."}
                 confirmName="Hapus"
                 loading={deleting}
                 onConfirm={handleDelete}

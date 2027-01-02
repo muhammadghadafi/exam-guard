@@ -156,6 +156,9 @@ Route guard: `RoleRoute roles={[...]}`. Setelah login: Siswa → `/student`, Gur
 - Copy/paste/klik kanan/seleksi teks dimatikan, tombol back ditahan, konfirmasi sebelum tutup halaman
 - Layar HP dijaga tetap nyala dengan video hening (`SilentVideo`), karena layar yang mati dihitung pelanggaran. `navigator.wakeLock` tidak dipakai: hanya jalan di HTTPS
 - Timer dari `deadline` server, simpan otomatis, ragu-ragu (localStorage `doubtful-<attemptId>`), konfirmasi sebelum selesai
+- Jawaban dicatat dulu di HP (localStorage `unsent-<attemptId>`), dihapus setelah server menyimpannya, dan dikirim ulang tiap 5 detik
+- Waktu habis: ujian baru ditutup setelah semua jawaban terkirim. Server menerima jawaban sampai 30 detik setelah batas waktu
+- Login siswa diperpanjang setiap mulai ujian, supaya tidak habis di tengah ujian
 
 ## Library
 `react-router`, `axios`, `tailwindcss` + `@tailwindcss/vite`, `toastify-js`, `socket.io-client`, `lucide-react`, `recharts`, `katex`, `vite-plugin-pwa`, `@fontsource-variable/plus-jakarta-sans`
