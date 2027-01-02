@@ -48,8 +48,8 @@ export default function Monitor() {
 
             const { data } = await api.get(`/exams/${id}/monitor`);
 
-            // versi demo tidak memakai socket, jadi siswa yang baru terkunci dicari dari data terbaru
-            if (isDemo && isRefresh) {
+            // siswa yang terkunci saat socket putus (atau di versi demo yang tanpa socket) dicari dari data terbaru
+            if (isRefresh) {
                 data.students.forEach((el) => {
                     const student = studentsRef.current.find((oldStudent) => oldStudent.id === el.id);
 
@@ -84,6 +84,11 @@ export default function Monitor() {
             socket.emit("monitor:join", Number(id));
         }
 
+        // perubahan selama socket putus tidak dikirim ulang server, jadi data terbaru diambil begitu tersambung
+        function handleJoined() {
+            fetchMonitor(true);
+        }
+
         function handleDisconnect() {
             setIsConnected(false);
         }
@@ -108,6 +113,7 @@ export default function Monitor() {
 
         socket.auth = { access_token: localStorage.getItem("token") };
         socket.on("connect", handleConnect);
+        socket.on("monitor:joined", handleJoined);
         socket.on("disconnect", handleDisconnect);
         socket.on("connect_error", handleDisconnect);
         socket.on("attempt:update", handleAttemptUpdate);
@@ -117,6 +123,7 @@ export default function Monitor() {
         return () => {
             socket.emit("monitor:leave", Number(id));
             socket.off("connect", handleConnect);
+            socket.off("monitor:joined", handleJoined);
             socket.off("disconnect", handleDisconnect);
             socket.off("connect_error", handleDisconnect);
             socket.off("attempt:update", handleAttemptUpdate);

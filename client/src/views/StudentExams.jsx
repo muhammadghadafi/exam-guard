@@ -84,6 +84,8 @@ export default function StudentExams() {
 
             const { data } = await api.post(`/student/exams/${examId}/start`, { token: tokens[examId] });
 
+            // login baru dari server, supaya tidak habis di tengah ujian
+            localStorage.setItem("token", data.access_token);
             navigate(`/student/attempts/${data.attempt.id}`);
         } catch (error) {
             const message = error.response?.data?.message;

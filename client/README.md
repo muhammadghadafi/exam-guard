@@ -11,7 +11,7 @@ API dan dokumentasi endpoint ada di [server/README.md](../server/README.md).
 - Ruang ujian layar penuh dengan timer dari jam server, simpan otomatis, tandai ragu-ragu, daftar nomor soal, konfirmasi sebelum selesai
 - Anti-curang: pindah tab / aplikasi / keluar layar penuh dihitung pelanggaran (1 per kejadian), peringatan, ujian terkunci saat batas tercapai; copy, paste, klik kanan, dan tombol back dimatikan
 - Layar HP dijaga tetap nyala selama ujian (`SilentVideo`, jalan tanpa HTTPS), ditambah peringatan di layar mulai
-- Laporan pelanggaran dan jawaban yang gagal terkirim (WiFi putus) dikirim ulang otomatis
+- Jawaban dicatat dulu di HP, baru dikirim. Kalau WiFi putus, server mati sebentar, atau halaman dimuat ulang, jawaban dan laporan pelanggaran dikirim ulang otomatis
 - Rumus matematika (KaTeX) dan gambar soal
 
 **Guru**
@@ -69,7 +69,7 @@ Buka http://localhost:5173.
 |---|---|
 | `npm run dev` | server development (bisa dibuka dari HP di WiFi yang sama) |
 | `npm run build` | build production ke `dist/` |
-| `npm run preview` | menjalankan hasil build |
+| `npm run preview` | menjalankan hasil build di port 4173, dipakai saat hari ujian karena jauh lebih ringan untuk banyak HP |
 | `npm run lint` | cek kode dengan oxlint |
 
 ### Environment variable

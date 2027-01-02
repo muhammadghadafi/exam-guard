@@ -1,12 +1,15 @@
 const { Question, Answer } = require('../models')
 const { emitAttemptUpdate } = require('../utils/socket')
 
+// jawaban terakhir boleh datang terlambat 30 detik, karena WiFi lambat atau semua siswa selesai bersamaan
+const lateTolerance = 30 * 1000
+
 // batas waktu siswa: mana yang lebih dulu, waktu mulai + durasi atau jam tutup ujian
-const getDeadline = (attempt, exam) => {
+const getDeadline = (attempt, exam, tolerance = 0) => {
     const durationEnd = new Date(attempt.startedAt).getTime() + exam.duration * 60 * 1000
     const examEnd = new Date(exam.endTime).getTime()
 
-    return new Date(Math.min(durationEnd, examEnd))
+    return new Date(Math.min(durationEnd, examEnd) + tolerance)
 }
 
 // nilai akhir 0-100. PG dinilai otomatis (skor per jawaban PG ikut disimpan),
@@ -15,6 +18,7 @@ const calculateScore = async (attempt) => {
     const questions = await Question.findAll({ where: { examId: attempt.examId } })
     const answers = await Answer.findAll({ where: { attemptId: attempt.id } })
 
+    const scoredAnswers = []
     let totalPoint = 0
     let earnedPoint = 0
 
@@ -29,12 +33,15 @@ const calculateScore = async (attempt) => {
 
         if (question.type === 'pg') {
             const score = answer.answer === question.correctAnswer ? question.point : 0
-            await answer.update({ score })
+            scoredAnswers.push({ ...answer.dataValues, score })
             earnedPoint += score
         } else {
             earnedPoint += answer.score || 0
         }
     }
+
+    // skor PG disimpan sekaligus, supaya tetap cepat saat banyak siswa selesai bersamaan
+    await Answer.bulkCreate(scoredAnswers, { updateOnDuplicate: ['score'] })
 
     if (totalPoint === 0) {
         return 0
@@ -43,12 +50,12 @@ const calculateScore = async (attempt) => {
     return Math.round((earnedPoint / totalPoint) * 10000) / 100
 }
 
-const finishAttempt = async (attempt) => {
+const finishAttempt = async (attempt, finishedAt = new Date()) => {
     const score = await calculateScore(attempt)
 
     await attempt.update({
         status: 'finished',
-        finishedAt: new Date(),
+        finishedAt,
         score
     })
 
@@ -62,10 +69,10 @@ const finishExpiredAttempts = async (attempts, exam) => {
     const now = new Date()
 
     for (const attempt of attempts) {
-        if (attempt.status === 'ongoing' && now > getDeadline(attempt, exam)) {
-            await finishAttempt(attempt)
+        if (attempt.status === 'ongoing' && now > getDeadline(attempt, exam, lateTolerance)) {
+            await finishAttempt(attempt, getDeadline(attempt, exam))
         }
     }
 }
 
-module.exports = { getDeadline, calculateScore, finishAttempt, finishExpiredAttempts }
+module.exports = { lateTolerance, getDeadline, calculateScore, finishAttempt, finishExpiredAttempts }

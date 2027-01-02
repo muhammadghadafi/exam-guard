@@ -1,7 +1,8 @@
 const { sequelize, Exam, Class, Subject, User, Question, Attempt, Answer, Violation } = require('../models')
 const { isTokenExpired, refreshToken } = require('../helpers/examToken')
 const { shuffleArray } = require('../helpers/shuffle')
-const { getDeadline, finishAttempt } = require('../services/scoreService')
+const { signToken } = require('../helpers/jwt')
+const { lateTolerance, getDeadline, finishAttempt } = require('../services/scoreService')
 const { emitAttemptUpdate } = require('../utils/socket')
 
 const optionKeys = ['A', 'B', 'C', 'D', 'E']
@@ -30,8 +31,8 @@ const checkOngoing = async (attempt) => {
         throw { name: "BadRequest", message: 'You have finished this exam' }
     }
 
-    if (new Date() > getDeadline(attempt, attempt.Exam)) {
-        await finishAttempt(attempt)
+    if (new Date() > getDeadline(attempt, attempt.Exam, lateTolerance)) {
+        await finishAttempt(attempt, getDeadline(attempt, attempt.Exam))
         throw { name: "BadRequest", message: 'Time is up' }
     }
 }
@@ -123,6 +124,9 @@ class StudentController {
                 throw { name: "BadRequest", message: 'Invalid or expired token' }
             }
 
+            // login diperpanjang setiap mulai ujian, supaya tidak habis di tengah ujian (misalnya siswa login kemarin)
+            const access_token = signToken({ id: userId })
+
             // sudah pernah mulai: lanjutkan (misalnya HP mati / halaman ter-refresh)
             const existingAttempt = await Attempt.findOne({
                 where: { examId: id, studentId: userId },
@@ -134,6 +138,7 @@ class StudentController {
 
                 return res.status(200).json({
                     message: 'Success continue exam',
+                    access_token,
                     attempt: {
                         id: existingAttempt.id,
                         status: existingAttempt.status,
@@ -173,6 +178,7 @@ class StudentController {
 
             res.status(201).json({
                 message: 'Success start exam',
+                access_token,
                 attempt: {
                     id: attempt.id,
                     status: attempt.status,
@@ -281,7 +287,9 @@ class StudentController {
                 answer: {
                     questionId: question.id,
                     answer: answer || null
-                }
+                },
+                // ikut dikirim supaya timer siswa berubah kalau guru menambah waktu
+                deadline: getDeadline(attempt, attempt.Exam)
             })
         } catch (err) {
             next(err)

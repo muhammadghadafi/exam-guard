@@ -167,7 +167,7 @@ npm run migrateTest   # sekali saja / setiap ada migration baru
 npm test
 ```
 
-Hasil saat ini: 9 file test, 295 test lolos.
+Hasil saat ini: 9 file test, 299 test lolos.
 
 ## Deploy demo online
 
@@ -201,7 +201,7 @@ Web tidak bisa mematikan data seluler atau memblokir aplikasi lain di HP siswa. 
 
 Alur di hari ujian:
 1. Guru membuka halaman token (mode proyektor) atau `GET /exams/:id/token`, lalu menampilkannya di depan kelas. Token berganti otomatis tiap 15 menit.
-2. Siswa login dengan NIS, memilih ujian, lalu memasukkan token.
+2. Siswa mematikan data seluler, login dengan NIS, memilih ujian, lalu memasukkan token. Kalau HP memberi tahu bahwa WiFi-nya tidak punya internet, siswa tetap memilih tersambung.
 3. Guru memantau dari halaman monitor. Kalau ujian siswa terkunci karena pelanggaran, guru bisa membukanya kembali.
 
 ---
@@ -598,8 +598,10 @@ Token tidak peka huruf besar/kecil.
 
 Response:
 ```json
-{ "message": "Success start exam", "attempt": { "id": 1, "status": "ongoing", "startedAt": "..." } }
+{ "message": "Success start exam", "access_token": "eyJhbGciOi...", "attempt": { "id": 1, "status": "ongoing", "startedAt": "..." } }
 ```
+`access_token` adalah login baru untuk siswa. Client memakainya untuk menggantikan token lama, supaya login dari hari sebelumnya tidak habis di tengah ujian.
+
 Error:
 - `400` `Invalid or expired token`, `Exam has not started yet`, `Exam is closed`, `You have finished this exam`
 - `403` `Your exam is locked, please contact your teacher`
@@ -625,8 +627,11 @@ Simpan otomatis satu jawaban. Untuk PG, `answer` diisi key opsi; untuk essay, te
 ```json
 { "questionId": 5, "answer": "C" }
 ```
-Response `200`: `{ "message": "Success save answer", "answer": { "questionId": 5, "answer": "C" } }`
-Error `400` `Invalid question` / `Invalid answer` / `Time is up` (ujian langsung ditutup), `403` terkunci.
+Response `200`: `{ "message": "Success save answer", "answer": { "questionId": 5, "answer": "C" }, "deadline": "..." }`
+
+`deadline` ikut dikirim supaya timer siswa berubah kalau guru menambah waktu. Jawaban yang terlambat sampai 30 detik setelah `deadline` masih diterima, karena WiFi bisa lambat saat semua siswa selesai bersamaan. Setelah itu server membalas `Time is up`, lalu ujian ditutup dan dinilai dengan jam selesai sama dengan `deadline`.
+
+Error `400` `Invalid question` / `Invalid answer` / `Time is up`, `403` terkunci.
 
 #### `POST /student/attempts/:id/violations`
 Dikirim client saat siswa pindah tab (`tab`), keluar fullscreen (`fullscreen`), atau halaman kehilangan fokus (`blur`).
@@ -664,4 +669,4 @@ socket.on('attempt:update', (data) => {
 socket.emit('monitor:leave', examId)
 ```
 
-`attempt:update` dikirim saat siswa mulai, melanggar, terkunci, selesai (termasuk saat waktu habis), dan saat guru membuka kunci.
+`attempt:update` dikirim saat siswa mulai, melanggar, terkunci, selesai (termasuk saat waktu habis), dan saat guru membuka kunci. Perubahan selama socket terputus tidak dikirim ulang, jadi client mengambil `GET /exams/:id/monitor` lagi setiap menerima `monitor:joined`.

@@ -22,6 +22,8 @@ Siswa yang keluar dari halaman ujian langsung diperingatkan. Setelah mencapai ba
 
 - **Anti-curang**: layar penuh, deteksi pindah tab / aplikasi, peringatan dan kunci otomatis, token ujian yang berganti tiap 15 menit, soal & pilihan diacak per siswa, hanya bisa diakses dari WiFi sekolah
 - **Jalan tanpa internet**: server dan client dijalankan di jaringan lokal sekolah, semua aset di-bundle
+- **Tahan koneksi buruk**: jawaban dicatat dulu di HP, lalu dikirim ulang otomatis kalau WiFi putus, server mati sebentar, atau halaman dimuat ulang
+- **Kuat untuk ujian serentak**: simulasi 360 siswa dengan 45 soal di satu laptop menyimpan 16.200 jawaban tanpa ada yang gagal, dan nilai semuanya cocok dengan hitungan terpisah
 - **Monitor realtime** untuk guru (socket.io) dan buka kunci siswa
 - **Soal lengkap**: pilihan ganda & essay, gambar, rumus matematika (KaTeX), import soal dari Word dengan pratinjau sebelum disimpan
 - **Nilai otomatis** untuk pilihan ganda, penilaian essay manual, grafik & export Excel
@@ -32,7 +34,7 @@ Siswa yang keluar dari halaman ujian langsung diperingatkan. Setelah mencapai ba
 
 | Folder | Isi |
 |---|---|
-| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (295 test) |
+| [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (299 test) |
 | [`client/`](client/README.md) | Web: React 19, Vite, Tailwind CSS v4, React Router, Recharts, KaTeX, PWA |
 | `docs/` | Screenshot untuk README |
 | `PLAN.md` | Rencana dan checklist pengerjaan |
@@ -74,8 +76,16 @@ Versi demo menyala dengan `DEMO_MODE=true` di server dan `VITE_DEMO_MODE=true` d
 
 ## Hari ujian di sekolah
 
-1. Jalankan server dan client di komputer sekolah yang tersambung ke WiFi ujian.
-2. WiFi ujian dibuat **tanpa internet** dan hanya bisa mengakses komputer server. Isi `ALLOWED_IP` supaya siswa yang memakai data seluler ditolak.
+Persiapan, cukup sekali:
+
+1. Masuk sebagai `admin`, **ganti passwordnya**, lalu hapus ujian, guru, dan siswa contoh. Password contoh tertulis di halaman ini, jadi siapa pun bisa memakainya.
+2. Buat kelas, mata pelajaran, dan akun guru. Import siswa dari Excel, lalu bagikan kartu loginnya.
+3. Coba dengan satu kelas dulu sebelum dipakai seluruh sekolah.
+
+Hari ujian:
+
+1. Sambungkan komputer sekolah ke WiFi ujian dan matikan mode tidurnya. Di `server/.env` isi `CLIENT_URL=http://IP-komputer:4173`, lalu jalankan `npm start`. Di `client` jalankan `npm run build`, lalu `npm run preview`. Siswa membuka `http://IP-komputer:4173`.
+2. WiFi ujian dibuat **tanpa internet** dan hanya bisa mengakses komputer server. Isi `ALLOWED_IP` supaya siswa yang memakai data seluler ditolak. Siswa mematikan data seluler dan tetap tersambung walaupun HP memberi tahu bahwa WiFi-nya tidak punya internet.
 3. Guru membuka **mode proyektor** untuk menampilkan token di depan kelas.
 4. Siswa login dengan NIS di HP, memilih ujian, memasukkan token, lalu mengerjakan dalam layar penuh. Ingatkan siswa mengatur HP supaya layarnya tidak cepat mati, karena layar yang mati dihitung pelanggaran.
 5. Guru memantau dari halaman **Monitor**, membuka kunci siswa yang terkunci, lalu melihat **Hasil** dan menilai essay.

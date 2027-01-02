@@ -259,7 +259,7 @@ class AttemptController {
 
             // waktu siswa sudah habis → langsung ditutup & dinilai
             if (new Date() > getDeadline(attempt, attempt.Exam)) {
-                await finishAttempt(attempt)
+                await finishAttempt(attempt, getDeadline(attempt, attempt.Exam))
 
                 return res.status(200).json({
                     message: 'Time is up, exam has been finished',
