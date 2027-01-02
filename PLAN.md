@@ -78,7 +78,7 @@ Socket (`socket.io`): guru join room `exam-<id>`, server emit `attempt:update` s
 - [x] `helmet`
 
 ## Struktur folder
-Root: `PLAN.md`, `server/` (semua kode di bawah ini), nanti `client/`.
+Root: `README.md`, `PLAN.md`, `docs/` (screenshot README), `server/` (semua kode di bawah ini), `client/`.
 ```
 bin/www.js  app.js  vercel.json  config/  models/  migrations/  seeders/  data/
 routes/        index.js, userRoutes, classRoutes, subjectRoutes, examRoutes,
@@ -206,4 +206,5 @@ Aplikasi ini dipakai untuk portofolio, belum ditawarkan ke sekolah. Demo online 
 - [x] Nama aplikasi jadi Exam Guard
 - [x] Versi demo
 - [x] Deploy: client dan server di Vercel, database di Neon (Render minta kartu pembayaran, jadi tidak dipakai)
-- [ ] README: link demo + screenshot, repo dibuat publik, masuk ke web portofolio
+- [x] README: link demo + screenshot
+- [x] Repo dibuat publik, lalu masuk ke web portofolio (https://muhammad-ghadafi.vercel.app dan https://muhammad-ghadafi-idcard.vercel.app)

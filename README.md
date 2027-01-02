@@ -4,6 +4,20 @@
 
 Aplikasi ujian online (CBT) untuk sekolah. Siswa mengerjakan ujian dari HP lewat WiFi sekolah, dengan pengawasan anti-curang otomatis. Guru membuat soal, membagikan token, dan memantau ujian secara realtime. Admin (guru informatika) mengelola akun siswa per kelas lewat Excel.
 
+**[Coba demonya](https://exam-guard-demo.vercel.app)**, langsung masuk sebagai Siswa, Guru, atau Admin tanpa password.
+
+![Halaman Monitor guru: satu siswa baru saja terkunci karena keluar dari halaman ujian](docs/monitor.png)
+
+## Tampilan
+
+Siswa yang keluar dari halaman ujian langsung diperingatkan. Setelah mencapai batas yang diatur guru (di contoh ini 3 kali), ujiannya terkunci sampai guru membukanya.
+
+![Tiga layar HP siswa: mengerjakan soal, peringatan pelanggaran 1 dari 3, dan ujian terkunci](docs/ujian.png)
+
+| Hasil nilai | Halaman masuk versi demo |
+|---|---|
+| ![Halaman Hasil: rata-rata, grafik sebaran nilai, dan nilai tiap siswa](docs/hasil.png) | ![Halaman masuk versi demo dengan tombol Siswa, Guru, dan Admin](docs/login.png) |
+
 ## Fitur utama
 
 - **Anti-curang**: layar penuh, deteksi pindah tab / aplikasi, peringatan dan kunci otomatis, token ujian yang berganti tiap 15 menit, soal & pilihan diacak per siswa, hanya bisa diakses dari WiFi sekolah
@@ -20,6 +34,7 @@ Aplikasi ujian online (CBT) untuk sekolah. Siswa mengerjakan ujian dari HP lewat
 |---|---|
 | [`server/`](server/README.md) | REST API: Node.js, Express 5, Sequelize, PostgreSQL, JWT, socket.io, jest (295 test) |
 | [`client/`](client/README.md) | Web: React 19, Vite, Tailwind CSS v4, React Router, Recharts, KaTeX, PWA |
+| `docs/` | Screenshot untuk README |
 | `PLAN.md` | Rencana dan checklist pengerjaan |
 
 ## Menjalankan di lokal
@@ -47,9 +62,7 @@ Akun demo: `admin` / `admin123`, guru `siti.rahmawati` / `guru123`, siswa `20240
 
 ## Versi demo online
 
-**https://exam-guard-demo.vercel.app**
-
-Untuk mencoba aplikasi tanpa memasang apa pun. Buka sebagai Siswa di HP dan sebagai Guru di laptop, lalu lihat halaman Monitor saat siswa keluar dari halaman ujian.
+Buka [demonya](https://exam-guard-demo.vercel.app) sebagai Siswa di HP dan sebagai Guru di laptop, lalu lihat halaman Monitor saat siswa keluar dari halaman ujian.
 
 - Masuk sebagai Siswa, Guru, atau Admin dengan satu klik, tanpa password.
 - Setiap pengunjung yang memilih Siswa mendapat akun baru, dan token ujiannya langsung terisi.
